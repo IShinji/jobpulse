@@ -1,5 +1,14 @@
 # services/ml-py
 
-M4 Embedding、双塔微调、分类与技能抽取、ARM 推理优化。栈：Python、PyTorch、ONNX、MLflow。
+M4：e5 双塔对比学习微调、弱监督点击排序（LR / GBDT / PyTorch MLP）、离线评估，MLflow 本地记录。
+Python 3.12 + uv + PyTorch（macOS arm64 用 MPS，Linux CI 用 CPU 版 torch）。
 
-状态：阶段 0 只有目录占位，尚无代码。
+- `src/jobpulse_ml/data.py`：只读打开 tt-job-watch 备份、拼 JD 正文、点击统计、按标题模板分组切分
+- `src/jobpulse_ml/twotower.py`：双塔 + InfoNCE（in-batch negatives，同组假负例屏蔽）
+- `src/jobpulse_ml/ctr.py`：分组交叉验证的 AUC / logloss 对照
+- `scripts/run_ranking.py`：端到端实验，结果见 `../../eval/RANKING.md`
+
+```sh
+uv sync && uv run ruff check . && uv run pytest -q    # 单测只用合成数据，不下载模型
+```
+mlruns/、数据、权重不进仓库（见 .gitignore）。

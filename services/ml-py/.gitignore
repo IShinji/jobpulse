@@ -1,0 +1,7 @@
+# 实验产物、数据、权重不进仓库
+mlruns/
+mlartifacts/
+artifacts/
+*.pt
+*.safetensors
+*.db

@@ -1,0 +1,21 @@
+name: ml-py
+on:
+  pull_request:
+    paths: ["services/ml-py/**", ".github/workflows/ml-py.yml"]
+  push:
+    branches: [main]
+    paths: ["services/ml-py/**", ".github/workflows/ml-py.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ml-py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      # 只跑单测（合成数据），不训练、不装 MLflow
+      - run: uv sync --locked --python 3.12
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q

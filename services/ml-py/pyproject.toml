@@ -1,0 +1,44 @@
+[project]
+name = "jobpulse-ml"
+version = "0.1.0"
+description = "JobPulse M4：e5 双塔对比学习微调、弱监督 CTR 排序、离线评估（MLflow 记录）"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=1.26",
+  "torch>=2.4",
+  "transformers>=4.44",
+  "scikit-learn>=1.5",
+]
+
+[project.optional-dependencies]
+# 只有实验脚本需要 MLflow；单测与 CI 不装。
+track = ["mlflow>=2.16"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+# Linux（CI）上用 CPU 版 torch，避免拉 CUDA 轮子；macOS arm64 走 PyPI（含 MPS）。
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jobpulse_ml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
