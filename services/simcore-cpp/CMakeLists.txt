@@ -1,0 +1,62 @@
+cmake_minimum_required(VERSION 3.24)
+project(simcore LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+option(SIMCORE_TESTS "构建 GoogleTest 单测" ON)
+option(SIMCORE_BENCH "构建 Google Benchmark 基准" OFF)
+option(SIMCORE_PYTHON "构建 pybind11 模块" OFF)
+option(SIMCORE_SANITIZE "ASan + UBSan" OFF)
+option(SIMCORE_FORCE_SCALAR "编译期禁用 NEON 路径" OFF)
+
+include(FetchContent)
+
+if(SIMCORE_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+set(SIMCORE_SOURCES src/hash.cpp src/dedup.cpp src/topk.cpp)
+add_library(simcore STATIC ${SIMCORE_SOURCES})
+target_include_directories(simcore PUBLIC include)
+target_compile_options(simcore PRIVATE -Wall -Wextra -Wpedantic)
+if(SIMCORE_FORCE_SCALAR)
+  target_compile_definitions(simcore PUBLIC SIMCORE_FORCE_SCALAR=1)
+endif()
+
+if(SIMCORE_TESTS)
+  FetchContent_Declare(googletest URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
+                       DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(googletest)
+  enable_testing()
+  add_executable(simcore_tests tests/test_simcore.cpp)
+  target_link_libraries(simcore_tests simcore GTest::gtest_main)
+  include(GoogleTest)
+  gtest_discover_tests(simcore_tests)
+endif()
+
+if(SIMCORE_BENCH)
+  FetchContent_Declare(benchmark URL https://github.com/google/benchmark/archive/refs/tags/v1.9.1.tar.gz
+                       DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+  set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(benchmark)
+  add_executable(simcore_bench bench/bench_kernels.cpp)
+  target_link_libraries(simcore_bench simcore benchmark::benchmark)
+endif()
+
+if(SIMCORE_PYTHON)
+  find_package(Python 3.10 COMPONENTS Interpreter Development.Module REQUIRED)
+  FetchContent_Declare(pybind11 URL https://github.com/pybind/pybind11/archive/refs/tags/v2.13.6.tar.gz
+                       DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_MakeAvailable(pybind11)
+  pybind11_add_module(_simcore python/bindings.cpp)
+  target_link_libraries(_simcore PRIVATE simcore)
+  install(TARGETS _simcore DESTINATION simcore)
+endif()

@@ -1,0 +1,5 @@
+build*/
+.venv/
+*.so
+__pycache__/
+dist/
