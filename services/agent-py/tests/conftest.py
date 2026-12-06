@@ -60,7 +60,7 @@ def pg_conn():
     if not dsn:
         pytest.skip("需要 JOBPULSE_PG_DSN（make up 或 CI 的 postgres service）")
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("DROP TABLE IF EXISTS jobs")
+        conn.execute("DROP TABLE IF EXISTS jobs CASCADE")
         conn.execute(MIGRATION.read_text())
         for k, src, sid, title, cities, desc, req, url, online in JOBS:
             conn.execute(

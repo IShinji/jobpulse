@@ -3,7 +3,7 @@ name: jobpulse
 # 所有镜像都提供 linux/arm64。
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16  # 含 pgvector 扩展（migrations/0004）；官方 alpine 镜像没有
     environment:
       POSTGRES_USER: ${PG_USER:-jobpulse}
       POSTGRES_PASSWORD: ${PG_PASSWORD:-jobpulse-dev}
