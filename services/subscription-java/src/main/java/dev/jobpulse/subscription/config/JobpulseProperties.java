@@ -9,7 +9,8 @@ public record JobpulseProperties(
         Jwt jwt,
         Topics topics,
         Retry retry,
-        Outbox outbox) {
+        Outbox outbox,
+        Crypto crypto) {
 
     public record Jwt(String secret, long ttlMinutes) {}
 
@@ -19,4 +20,7 @@ public record JobpulseProperties(
     public record Retry(int attempts, long backoffMs) {}
 
     public record Outbox(long pollMs, int batchSize) {}
+
+    /** keys = id:base64(32 字节),...；activeKeyId = 新数据用哪把加密。 */
+    public record Crypto(String keys, String activeKeyId) {}
 }
