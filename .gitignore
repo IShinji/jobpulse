@@ -1,0 +1,28 @@
+# 通用
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+# 数据与备份（不入库）
+*.db
+*.db.gz
+*.sqlite
+data/
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Node / 前端
+node_modules/
+dist/
+.next/
+# Go / Rust / Java / C++
+bin/
+target/
+build/
+*.class
+.gradle/
+# 本地 worktree / agent
+.claude/
