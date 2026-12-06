@@ -1,0 +1,1090 @@
+{
+ "source": "TikTok",
+ "backup": "jobs.db",
+ "model": "intfloat/multilingual-e5-small",
+ "n_jobs": 3946,
+ "n_embedded": 3946,
+ "index_seconds": 77.0,
+ "n_queries": 30,
+ "summary": {
+  "keyword": {
+   "all": {
+    "recall@1": 0.2667,
+    "recall@5": 0.2467,
+    "recall@10": 0.2,
+    "recall@20": 0.1333,
+    "P@10": 0.2,
+    "MRR": 0.2964,
+    "n_hits": 3.6
+   },
+   "en": {
+    "recall@1": 0.5333,
+    "recall@5": 0.4933,
+    "recall@10": 0.4,
+    "recall@20": 0.2667,
+    "P@10": 0.4,
+    "MRR": 0.5929,
+    "n_hits": 6.9333
+   },
+   "zh": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0.2667
+   }
+  },
+  "vector": {
+   "all": {
+    "recall@1": 0.4333,
+    "recall@5": 0.4067,
+    "recall@10": 0.5,
+    "recall@20": 0.53,
+    "P@10": 0.5,
+    "MRR": 0.5358,
+    "n_hits": 20.0
+   },
+   "en": {
+    "recall@1": 0.8,
+    "recall@5": 0.7867,
+    "recall@10": 0.7533,
+    "recall@20": 0.6733,
+    "P@10": 0.7533,
+    "MRR": 0.88,
+    "n_hits": 20.0
+   },
+   "zh": {
+    "recall@1": 0.0667,
+    "recall@5": 0.0267,
+    "recall@10": 0.2467,
+    "recall@20": 0.3867,
+    "P@10": 0.2467,
+    "MRR": 0.1915,
+    "n_hits": 20.0
+   }
+  },
+  "hybrid": {
+   "all": {
+    "recall@1": 0.4,
+    "recall@5": 0.4067,
+    "recall@10": 0.5033,
+    "recall@20": 0.5283,
+    "P@10": 0.5033,
+    "MRR": 0.5152,
+    "n_hits": 20.0
+   },
+   "en": {
+    "recall@1": 0.7333,
+    "recall@5": 0.7867,
+    "recall@10": 0.76,
+    "recall@20": 0.67,
+    "P@10": 0.76,
+    "MRR": 0.8389,
+    "n_hits": 20.0
+   },
+   "zh": {
+    "recall@1": 0.0667,
+    "recall@5": 0.0267,
+    "recall@10": 0.2467,
+    "recall@20": 0.3867,
+    "P@10": 0.2467,
+    "MRR": 0.1915,
+    "n_hits": 20.0
+   }
+  }
+ },
+ "per_query": [
+  {
+   "id": "q01",
+   "lang": "en",
+   "query": "build server-side services and APIs",
+   "n_rel": 140,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 2
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.4,
+    "recall@10": 0.2,
+    "recall@20": 0.2,
+    "P@10": 0.2,
+    "MRR": 0.5,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.2,
+    "recall@10": 0.2,
+    "recall@20": 0.2,
+    "P@10": 0.2,
+    "MRR": 0.25,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q02",
+   "lang": "zh",
+   "query": "后端开发工程师",
+   "n_rel": 140,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.1,
+    "recall@20": 0.25,
+    "P@10": 0.1,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.1,
+    "recall@20": 0.25,
+    "P@10": 0.1,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q03",
+   "lang": "en",
+   "query": "React web UI developer",
+   "n_rel": 21,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.4,
+    "recall@10": 0.4,
+    "recall@20": 0.2,
+    "P@10": 0.4,
+    "MRR": 0.5,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.4,
+    "recall@10": 0.4,
+    "recall@20": 0.2,
+    "P@10": 0.4,
+    "MRR": 0.5,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q04",
+   "lang": "zh",
+   "query": "前端开发",
+   "n_rel": 21,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.2,
+    "recall@20": 0.25,
+    "P@10": 0.2,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.2,
+    "recall@20": 0.25,
+    "P@10": 0.2,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q05",
+   "lang": "en",
+   "query": "train deep learning models for ranking",
+   "n_rel": 503,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.8,
+    "recall@10": 0.9,
+    "recall@20": 0.7,
+    "P@10": 0.9,
+    "MRR": 0.5,
+    "n_hits": 15
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.95,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 0.9,
+    "recall@20": 0.95,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q06",
+   "lang": "zh",
+   "query": "机器学习算法工程师",
+   "n_rel": 503,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.2,
+    "recall@10": 0.5,
+    "recall@20": 0.75,
+    "P@10": 0.5,
+    "MRR": 0.2,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.2,
+    "recall@10": 0.5,
+    "recall@20": 0.75,
+    "P@10": 0.5,
+    "MRR": 0.2,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q07",
+   "lang": "en",
+   "query": "keep production systems up, on-call, reliability",
+   "n_rel": 77,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 0.9,
+    "recall@20": 0.45,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 9
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.9,
+    "recall@20": 0.9,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.95,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q08",
+   "lang": "zh",
+   "query": "运维稳定性工程师",
+   "n_rel": 77,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.15,
+    "P@10": 0.0,
+    "MRR": 0.07142857142857142,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.15,
+    "P@10": 0.0,
+    "MRR": 0.07142857142857142,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q09",
+   "lang": "en",
+   "query": "build ETL pipelines and data warehouse",
+   "n_rel": 65,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.4,
+    "recall@20": 0.2,
+    "P@10": 0.4,
+    "MRR": 1.0,
+    "n_hits": 4
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 0.9,
+    "recall@20": 0.8,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.8,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q10",
+   "lang": "zh",
+   "query": "数据仓库开发",
+   "n_rel": 65,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.2,
+    "recall@20": 0.35,
+    "P@10": 0.2,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.2,
+    "recall@20": 0.35,
+    "P@10": 0.2,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q11",
+   "lang": "en",
+   "query": "statistics, A/B experiments and product analytics",
+   "n_rel": 61,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 0.4,
+    "recall@10": 0.3,
+    "recall@20": 0.15,
+    "P@10": 0.3,
+    "MRR": 1.0,
+    "n_hits": 6
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 0.6,
+    "recall@10": 0.5,
+    "recall@20": 0.5,
+    "P@10": 0.5,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 0.6,
+    "recall@10": 0.5,
+    "recall@20": 0.45,
+    "P@10": 0.5,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q12",
+   "lang": "zh",
+   "query": "数据分析师",
+   "n_rel": 61,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.4,
+    "recall@20": 0.4,
+    "P@10": 0.4,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.4,
+    "recall@20": 0.4,
+    "P@10": 0.4,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q13",
+   "lang": "en",
+   "query": "iPhone and Android app development",
+   "n_rel": 22,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.7,
+    "recall@20": 0.55,
+    "P@10": 0.7,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.7,
+    "recall@20": 0.55,
+    "P@10": 0.7,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q14",
+   "lang": "zh",
+   "query": "移动端客户端开发",
+   "n_rel": 22,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.3,
+    "recall@20": 0.35,
+    "P@10": 0.3,
+    "MRR": 0.125,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.3,
+    "recall@20": 0.35,
+    "P@10": 0.3,
+    "MRR": 0.125,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q15",
+   "lang": "en",
+   "query": "hiring and recruiting talent",
+   "n_rel": 107,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.8,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.9,
+    "recall@20": 0.9,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.8,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q16",
+   "lang": "zh",
+   "query": "招聘专员",
+   "n_rel": 107,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.3,
+    "recall@20": 0.55,
+    "P@10": 0.3,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.3,
+    "recall@20": 0.55,
+    "P@10": 0.3,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q17",
+   "lang": "en",
+   "query": "lawyer for contracts and regulatory matters",
+   "n_rel": 48,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 0.4,
+    "recall@10": 0.2,
+    "recall@20": 0.1,
+    "P@10": 0.2,
+    "MRR": 1.0,
+    "n_hits": 2
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 1.0,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 1.0,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q18",
+   "lang": "zh",
+   "query": "法务律师",
+   "n_rel": 48,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.4,
+    "recall@20": 0.65,
+    "P@10": 0.4,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.4,
+    "recall@20": 0.65,
+    "P@10": 0.4,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q19",
+   "lang": "en",
+   "query": "review harmful videos and enforce community guidelines",
+   "n_rel": 147,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.7,
+    "recall@20": 0.7,
+    "P@10": 0.7,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.7,
+    "recall@20": 0.7,
+    "P@10": 0.7,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q20",
+   "lang": "zh",
+   "query": "内容审核",
+   "n_rel": 147,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 1
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.05,
+    "P@10": 0.0,
+    "MRR": 0.05555555555555555,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.05,
+    "P@10": 0.0,
+    "MRR": 0.05555555555555555,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q21",
+   "lang": "en",
+   "query": "UX and visual design for apps",
+   "n_rel": 25,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.2,
+    "recall@10": 0.1,
+    "recall@20": 0.05,
+    "P@10": 0.1,
+    "MRR": 0.25,
+    "n_hits": 4
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.65,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.4,
+    "recall@10": 0.7,
+    "recall@20": 0.65,
+    "P@10": 0.7,
+    "MRR": 0.3333333333333333,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q22",
+   "lang": "zh",
+   "query": "交互设计师",
+   "n_rel": 25,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.1,
+    "recall@20": 0.2,
+    "P@10": 0.1,
+    "MRR": 0.1111111111111111,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.1,
+    "recall@20": 0.2,
+    "P@10": 0.1,
+    "MRR": 0.1111111111111111,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q23",
+   "lang": "en",
+   "query": "warehouse, shipping and supply chain operations",
+   "n_rel": 171,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.55,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 11
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 0.9,
+    "recall@20": 0.95,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.95,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q24",
+   "lang": "zh",
+   "query": "物流供应链",
+   "n_rel": 171,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 0.2,
+    "recall@10": 0.5,
+    "recall@20": 0.7,
+    "P@10": 0.5,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 0.2,
+    "recall@10": 0.5,
+    "recall@20": 0.7,
+    "P@10": 0.5,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q25",
+   "lang": "en",
+   "query": "large language model agents and evaluation",
+   "n_rel": 153,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.2,
+    "recall@20": 0.5,
+    "P@10": 0.2,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.2,
+    "recall@10": 0.3,
+    "recall@20": 0.2,
+    "P@10": 0.3,
+    "MRR": 0.2,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.6,
+    "recall@10": 0.4,
+    "recall@20": 0.2,
+    "P@10": 0.4,
+    "MRR": 0.5,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q26",
+   "lang": "zh",
+   "query": "大模型",
+   "n_rel": 153,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 3
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.1,
+    "recall@20": 0.1,
+    "P@10": 0.1,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.1,
+    "recall@20": 0.1,
+    "P@10": 0.1,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q27",
+   "lang": "en",
+   "query": "corporate tax and accounting",
+   "n_rel": 46,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 0.8,
+    "recall@10": 0.4,
+    "recall@20": 0.2,
+    "P@10": 0.4,
+    "MRR": 1.0,
+    "n_hits": 5
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.9,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 0.9,
+    "recall@20": 0.9,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q28",
+   "lang": "zh",
+   "query": "财务税务",
+   "n_rel": 46,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.4,
+    "recall@20": 0.65,
+    "P@10": 0.4,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.4,
+    "recall@20": 0.65,
+    "P@10": 0.4,
+    "MRR": 0.14285714285714285,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q29",
+   "lang": "en",
+   "query": "security engineer for vulnerabilities and threat detection",
+   "n_rel": 87,
+   "keyword": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 0.6,
+    "recall@20": 0.3,
+    "P@10": 0.6,
+    "MRR": 1.0,
+    "n_hits": 6
+   },
+   "vector": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 0.9,
+    "recall@20": 0.7,
+    "P@10": 0.9,
+    "MRR": 1.0,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 1.0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "recall@20": 0.75,
+    "P@10": 1.0,
+    "MRR": 1.0,
+    "n_hits": 20
+   }
+  },
+  {
+   "id": "q30",
+   "lang": "zh",
+   "query": "网络安全工程师",
+   "n_rel": 87,
+   "keyword": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "P@10": 0.0,
+    "MRR": 0.0,
+    "n_hits": 0
+   },
+   "vector": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.2,
+    "recall@20": 0.4,
+    "P@10": 0.2,
+    "MRR": 0.16666666666666666,
+    "n_hits": 20
+   },
+   "hybrid": {
+    "recall@1": 0.0,
+    "recall@5": 0.0,
+    "recall@10": 0.2,
+    "recall@20": 0.4,
+    "P@10": 0.2,
+    "MRR": 0.16666666666666666,
+    "n_hits": 20
+   }
+  }
+ ]
+}

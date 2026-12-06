@@ -1,16 +1,16 @@
 name: agent-py
 on:
   pull_request:
-    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", ".github/workflows/agent-py.yml"]
+    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", "migrations/0004_job_embeddings.sql", ".github/workflows/agent-py.yml"]
   push:
     branches: [main]
-    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", ".github/workflows/agent-py.yml"]
+    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", "migrations/0004_job_embeddings.sql", ".github/workflows/agent-py.yml"]
 jobs:
   test:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: jobpulse
           POSTGRES_PASSWORD: jobpulse-dev

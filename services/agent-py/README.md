@@ -31,5 +31,11 @@ JOBPULSE_PG_DSN=... uv run pytest -q   # 没设 DSN 时数据库相关用例 ski
 ```
 测试里 LLM 全部是脚本化 mock，不调用真实 API。`tests/test_e2e.py` 是多步任务端到端：mock LLM 依次 搜岗位 → 读 JD → 查技能趋势 → 汇总，跑在真实 Postgres 上（本地用 `make up` 的 compose PG，CI 用 postgres service）。
 
+## 检索模式（Issue #7）
+`tools.search_jobs(conn, query, mode=...)`：`keyword`（默认，行为不变）/ `vector` / `hybrid`（关键词与向量各取 max(5×limit, 50) 条候选，RRF k=60 融合）。
+vector / hybrid 需要传 `embedder`：`retrieval.E5Embedder()` 默认加载 `intfloat/multilingual-e5-small`（CPU，384 维），需 `uv sync --extra ml`；权重进 HuggingFace 缓存，不进仓库。
+向量存 `job_embeddings`（`migrations/0004_job_embeddings.sql`，需要 pgvector，compose 已改用 `pgvector/pgvector:pg16`），`retrieval.index_jobs()` 幂等，JD 变了按 md5 重算。
+MCP 工具目前仍只暴露关键词模式。评测见 `eval/RETRIEVAL.md`。
+
 ## 未做（后续 Issue）
-向量/混合检索与重排、简历匹配、创建订阅（需用户确认）、eval harness、tracing、token 预算与限流。
+重排、MCP 暴露向量模式、简历匹配、创建订阅（需用户确认）、eval harness、tracing、token 预算与限流。

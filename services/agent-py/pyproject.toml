@@ -1,13 +1,17 @@
 [project]
 name = "jobpulse-agent"
 version = "0.1.0"
-description = "JobPulse M5 求职 Agent：function calling、MCP 工具、关键词 RAG"
+description = "JobPulse M5 求职 Agent：function calling、MCP 工具、关键词 / 向量 / 混合 RAG"
 requires-python = ">=3.12"
 dependencies = [
   "anthropic>=0.40",
   "mcp>=2.3,<3",
   "psycopg[binary]>=3.2",
 ]
+
+[project.optional-dependencies]
+# 本地 embedding（CPU）：uv sync --extra ml。默认安装不带 torch。
+ml = ["sentence-transformers>=3"]
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]

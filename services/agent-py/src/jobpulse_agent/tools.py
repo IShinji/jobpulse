@@ -7,11 +7,16 @@ from typing import Any
 
 from psycopg.rows import dict_row
 
+from . import retrieval
+
 _DOC = "coalesce(title,'') || ' ' || coalesce(description,'') || ' ' || coalesce(requirement,'')"
 
 
 def _like(text: str) -> str:
     return "%" + re.sub(r"([\\%_])", r"\\\1", text) + "%"
+
+
+SEARCH_MODES = ("keyword", "vector", "hybrid")
 
 
 def search_jobs(
@@ -20,9 +25,31 @@ def search_jobs(
     source: str | None = None,
     city: str | None = None,
     limit: int = 10,
+    mode: str = "keyword",
+    embedder=None,
 ) -> list[dict[str, Any]]:
-    """在线岗位关键词检索：先全文检索排序，ILIKE 兜底前缀/符号类查询。"""
+    """在线岗位检索。mode：keyword（默认，全文 + ILIKE 兜底）/ vector / hybrid（RRF 融合）。
+
+    vector / hybrid 需要传 embedder（见 retrieval.Embedder）。
+    """
+    if mode not in SEARCH_MODES:
+        raise ValueError(f"未知检索模式 {mode!r}，可选 {SEARCH_MODES}")
+    if mode != "keyword" and embedder is None:
+        raise ValueError(f"{mode} 检索需要 embedder")
     limit = max(1, min(int(limit), 50))
+    if mode == "vector":
+        return retrieval.vector_search(conn, embedder, query, source, city, limit)
+    if mode == "hybrid":
+        depth = max(limit * 5, 50)  # 两路各取更深的候选再融合
+        kw = _keyword_search(conn, query, source, city, depth)
+        vec = retrieval.vector_search(conn, embedder, query, source, city, depth)
+        by_key = {h["key"]: h for h in vec} | {h["key"]: h for h in kw}
+        fused = retrieval.rrf([[h["key"] for h in kw], [h["key"] for h in vec]])
+        return [by_key[k] for k in fused[:limit]]
+    return _keyword_search(conn, query, source, city, limit)
+
+
+def _keyword_search(conn, query, source, city, limit) -> list[dict[str, Any]]:
     sql = f"""
         SELECT key, source, title, cities, url,
                ts_rank(to_tsvector('simple', {_DOC}),
