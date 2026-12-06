@@ -1,84 +1,72 @@
-# 项目组合规划：老项目扩展 + JobPulse
+# 项目组合规划：3 个主力项目覆盖全部方向
 
-> 思路：把已有项目扩展、完善到“做完能讲”，投某类岗位就把对应项目写在前面。JobPulse 只补老项目里没有自然位置的方向。
-> 依据：2026-12-05 对本地 `~/Documents/GitHub/` 的只读盘点（git 作者、提交数、代码行数、README、测试和 CI）。行数是 `git ls-files | wc -l` 粗算，含生成代码，**写进简历前要重新精确统计**。不标时间，按优先级排列。
+> 约束：一份简历最多写 3 个项目。投什么岗位就调整**每个项目内 bullet 的顺序和措辞**，**不换项目**。
+> 所以要把精力集中到 3 个主力项目上，其他项目的亮点**并入**这 3 个，或放进技能 / 开源一行。
+> 依据：2026-12-05 对本地仓库的只读盘点（git 作者、提交数、README、测试、CI）。不标时间，按优先级排。
 
-## 1. 可用项目清单（作者已核对，都是本人提交）
+## 1. 三个主力项目
 
-| 项目 | 是什么 | 栈 | 规模 / 现状 |
+### A. JobPulse：招聘聚合与情报平台（新项目 + 并入 tt-job-watch）
+- **并入**：tt-job-watch 作为平台的**生产采集层**（Rust、SQLite FTS5，生产环境已在跑，有真实运维经历）。简历上写成一个项目：“生产 Rust 采集器 + 新建的分布式平台”。时间线要如实写：采集器先上线，平台后建。
+- **覆盖**：Go 分布式、Java、Kafka/Redis、Spark/Flink 数据工程、PyTorch 推荐、C++、k3s/SRE、前端，外加平台内的 Agent 入口。
+- 需求见 [PRD.md](PRD.md)，计划见 [PLAN.md](PLAN.md)。
+
+### B. SuperCard：多端全栈产品（已有，2775 次提交）
+- **覆盖**：Rust 后端、全栈、iOS / Android / 桌面客户端、安全与隐私（WebAuthn PRF 客户端加密）、测试与 CI/CD（14 个 workflow、大量测试）。
+- **要补的**：
+  - 威胁模型文档、审计日志、数据删除流程，依赖与密钥扫描报告（对应安全 / 隐私岗）。
+  - Proto 契约兼容性测试、端到端 SLO 看板（对应测试质量、SRE）。
+  - 精确统计测试数、迁移数、各端代码量。
+
+### C. Nerv：AI Agent 系统（已有 + 并入 nerv-retrieval-proto）
+- **并入**：多语言混合检索原型（FTS5 + e5 向量 + RRF，有 eval）接进 Nerv 当记忆层。
+- **覆盖**：AI Agent、LLM、MCP、RAG、eval、Rust。
+- **要补的**：
+  - Agent eval 集：固定任务，统计成功率、工具调用正确率、token、延迟，每次改动跑回归。
+  - 检索升级：加 reranker、扩到万级语料、对比几个 embedding 模型。⚠️ 原型的现有结论是混合检索**不明显优于纯向量**（hit@5 都是 0.732，MRR 0.668 vs 0.647），只能用新数据说提升。
+  - 模型路由的成本与质量统计；tracing。
+
+## 2. 方向 × 项目覆盖矩阵（投递时的写法）
+
+“首位”= 简历上第一个项目、bullet 最多；其余两个保留，bullet 换成和该方向相关的。
+
+| 求职方向 | 首位项目 | 另两个项目写什么 | 工作经历里能呼应的 |
 |---|---|---|---|
-| SuperCard | 卡片管理，多端共用 Proto 契约 | Rust gRPC-Web、React、SwiftUI、Kotlin Compose、WinUI3、Chrome 扩展 | 2775 次提交；14 个 workflow；有线上部署 |
-| Thermoptic | Xray-core 的 Rust 重写，目标是线协议、配置、gRPC、CLI 全兼容 | Rust workspace（12 个 crate） | 532 次提交；interop / parity CI；测试文件多 |
-| miaomiaowu-rs | “妙妙屋”的 Rust 移植，加节点管理与计量 | Rust（26 个 crate） | 491 次提交；差分测试、oracle 测试；没有 CI |
-| RustPanel | 容器优先的服务器管理面板 | Rust + TS、buf/proto | 239 次本人提交；测试少 |
-| tt-job-watch | TikTok / 字节 / 微软岗位监控看板，生产在跑 | Rust、SQLite FTS5、原生 JS | 52 次提交；32 个 `#[test]`；Docker 部署、回滚脚本 |
-| tg-spider | Telegram 群归档、分析、本地网页 | Python（约 13.9 万行）、Vue 3、onnxruntime、OpenCV | 1262 次提交；约 76 个测试文件；爬虫与网站拆进程 |
-| jav（简历用中性名：媒体目录 / 采集备份系统） | 多站点采集、多车道并发调度、限速、加密备份 | Node、Python、Shell、Vue | 335 次提交；多机常驻；测试少 |
-| Nerv | 个人 AI 操作系统，多 agent、MCP | Rust core + TSX GUI | 188 次提交；CI |
-| nerv-retrieval-proto | Nerv 的多语言记忆检索原型（FTS5 + e5 向量 + RRF） | Rust、fastembed | 4 次提交，只在本地；有 eval（RESULTS.md） |
-| SuperAccounting | 会计事务所的 PDF → 账本，LLM 抽取 | Python（约 3.7 万行） | 95 次提交；pytest + CI；⚠️ 仓库里有真实客户文件 |
-| Mira | Emby / Jellyfin 原生多端播放器 | Rust 共享核心 + Swift，server 端 | 58 次提交；多平台 release CI |
-| lifeos（Project Aether） | AI 互动叙事 / 沙盒模拟引擎 | Kotlin、TS、Rust、Swift、proto | 67 次提交；CI |
-| SuperSpider | 公开来源采集工作台 MVP | Rust gRPC-Web、TS、Chrome 扩展 | 16 次提交；7 个 workflow |
-| libaspace（JobNova take-home） | 职位看板 PWA + 自动投递流程 | TS / React | 37 次提交；unit + e2e |
-| parameter-golf（fork） | 小模型训练竞赛 | PyTorch | 本人 1 次提交：参赛方案移植到 M4 Max MPS 训练（7 个文件，+1050 行） |
-| 开源贡献 | 记录在 `oss-contributions/` | — | 已合并 1 个（async-compression，轻）；cargo-chef、rspack 各 1 个在审（10/01 状态，待刷新）；PyTorch addbmm MPS bug 已准备、未提交 |
+| 后端（Go） / 分布式 | A：Go 采集、Kafka、lease、幂等、故障注入 | B：Rust 后端、PG、Redis；C：多 agent 并发调度 | 百度 Go 服务 |
+| Java 后端 | A：Spring Boot 订阅服务、outbox、Testcontainers | B：后端 API 契约；C：工具服务 | 有道 Spring Boot + Kafka |
+| AI Agent / LLM | C | A：平台内 Agent 与 RAG；B：AI 辅助开发流程 | — |
+| ML / 推荐 | A：PyTorch 双塔、CTR 排序、A/B | C：检索 eval；B：精简 | — |
+| 数据工程 | A：Kafka → Flink / Spark → 数仓 | C：检索数据管道；B：精简 | 有道内推数据管道 |
+| SRE / 运维 / 平台 | A：生产采集器运维 + k3s、SLO、chaos | B：CI/CD、多端发布；C：精简 | — |
+| 安全 / 隐私 | B：客户端加密、威胁模型、审计 | A：简历 PII 脱敏；C：沙箱与人工确认 | — |
+| 测试 / 质量 | B：测试体系、契约测试 | C：Agent eval；A：故障注入 | — |
+| 客户端 iOS / Android | B：SwiftUI、Kotlin Compose | A：前端；C：精简 | 有道 Electron、RN 经历 |
+| 全栈 / 前端 | B | A：React 看板、流式 Agent UI；C：GUI | 百度 / 有道前端 |
+| Rust / 系统 | B 或 C | A：Rust 采集器与网关 | — |
+| C++ | A：SimHash / 向量检索内核 + 基准 | B、C 精简 | 百度 C++ 组件 |
+| 音视频 / 媒体 | A 或 B（主要靠经历） | — | **百度播放器（MSE、flv.js）是主证据** |
 
-**不能写成本人作品**（git 记录里没有或几乎没有你的提交）：rust-reality（jacek / jacek4yang）、Lite（本人 16 次）、komari-agent-rs、mobileserver、ImpulseMVP、deepseek-harness、Quantitative。如果 jacek 是你的另一个账号，请告诉我。mobilewebsite 只能写“参与”（本人 115 / 429 次提交）。
-**空的或还没开始**：AegisNode、twitter-spider、tgbot、SuperLife。
+**唯一的替补规则**：网络协议、代理、底层网络类岗位（比如 Live Streaming 要求的 TCP/IP、NAT），用 **Thermoptic**（Xray-core 的 Rust 重写，532 次提交，interop 测试）替换 C。其他情况不换。
 
-## 2. 方向 → 项目对照（投递时按这个排顺序）
+## 3. 其他项目怎么处理
 
-| 求职方向 | 主力 | 辅助 | 缺口由谁补 |
-|---|---|---|---|
-| 后端（Go） | JobPulse M1 | SuperCard（早期是 Go） | JobPulse |
-| 后端（Rust） / 系统 | Thermoptic、SuperCard | miaomiaowu-rs、RustPanel、tt-job-watch | — |
-| Java 后端 | JobPulse M2 | 有道时期的 Spring Boot | JobPulse |
-| 分布式 | JobPulse M1（Kafka、lease、幂等） | jav（多机多车道调度）、tt-job-watch | JobPulse + jav 扩展 |
-| AI Agent / LLM | Nerv + nerv-retrieval-proto | SuperAccounting、lifeos、JobPulse M5 | Nerv 扩展 |
-| ML / 推荐 | JobPulse M4（用 tt-job-watch 真实点击数据） | parameter-golf MPS、PyTorch 贡献 | JobPulse + 开源 |
-| 数据工程 | tg-spider、JobPulse M3 | tt-job-watch、jav | JobPulse（Spark/Flink） |
-| SRE / 运维 / 平台 | tt-job-watch（生产运维）、JobPulse M7 | RustPanel、SuperCard 部署 | JobPulse（k3s） |
-| 安全 / 隐私 | SuperCard（WebAuthn PRF 客户端加密） | Thermoptic（协议、加密）、RustPanel | SuperCard 扩展 |
-| 测试 / 质量 | miaomiaowu-rs（差分 / oracle）、Thermoptic（interop / parity） | SuperCard（669 个测试文件）、libaspace | 小补 |
-| 客户端 iOS / Android | SuperCard 原生 App、Mira | lifeos | — |
-| 音视频 / 媒体 | Mira（播放器）、百度播放器经历 | tg-spider（图片 / 视频去重） | Mira 扩展 |
-| C++ | JobPulse M6 | — | JobPulse |
-| 前端 / 全栈 | SuperCard、libaspace | SuperSpider、Mira | — |
+| 项目 | 处理 |
+|---|---|
+| tt-job-watch | 并入 A |
+| nerv-retrieval-proto | 并入 C |
+| Thermoptic | 替补（网络 / 协议岗）；平时不投入额外开发 |
+| parameter-golf MPS 移植、PyTorch addbmm PR、cargo-chef / rspack PR | 合成简历里的一行“Open Source”，不占项目位；PyTorch PR 值得提交 |
+| tg-spider、jav、miaomiaowu-rs、RustPanel、Mira、lifeos、SuperSpider、SuperAccounting、libaspace | 不再上简历、不再为求职做扩展；面试被问到“还做过什么”时口头补充 |
+| rust-reality、Lite、komari-agent-rs、mobileserver、ImpulseMVP、deepseek-harness、Quantitative | git 里没有或几乎没有本人提交，不写（如果 jacek 是你的账号，告诉我再议） |
 
-## 3. 各项目扩展清单（按优先级）
+## 4. 优先级
 
-### P0：花力气小、收益大
-1. **Nerv + nerv-retrieval-proto（AI Agent）**
-   - 把检索原型接进 Nerv 当记忆层，推到远程仓库。
-   - Agent eval 集：固定任务、成功率、工具调用正确率、token、延迟。
-   - 模型路由的成本和质量统计。
-   - 检索结论要如实写：原型的实测是混合检索**并不明显优于纯向量**（hit@5 同为 0.732，MRR 0.668 vs 0.647）。下一步加 reranker、扩到万级语料、对比其他 embedding 模型，用新数据说话。
-2. **开源贡献（ML infra / 测试质量）**
-   - 刷新 PR 状态；把 PyTorch addbmm MPS 的 issue 和 PR 提上去。被合并后就是“PyTorch contributor”。
-3. **parameter-golf（ML 训练）**
-   - 补上 MPS 与 CUDA 参考结果的 loss 曲线和吞吐对比，写成一页说明。
-4. **tt-job-watch（SRE）**
-   - 把已有的生产运维故事整理成讲稿：低内存调优、FTS 索引、整机迁移、备份校验、误下线排查。
-   - 加 Prometheus 指标和 GitHub Actions CI。改动遵守它的“兼容性铁律”。
+1. **C（Nerv）补 eval 和检索**：工作量最小，AI Agent 方向马上能投。
+2. **B（SuperCard）补安全文档与测试统计**：工作量小，安全、测试、客户端方向马上能投。
+3. **A（JobPulse）按 PLAN 的阶段推进**：工作量最大，覆盖最多方向。先做 Go 分布式 + Java（阶段 1），再部署 k3s（阶段 2），然后是数据、ML、C++。
+4. 开源一行：提交 PyTorch PR，刷新其他 PR 的状态。
 
-### P1：中等工作量，补关键方向
-5. **SuperCard（安全 / 隐私）**
-   - 威胁模型文档、审计日志、字段级加密说明、依赖与密钥扫描（已有 security-audit workflow，补报告）、数据删除流程。
-6. **jav → 通用调度库（分布式）**
-   - 把 `src/pool.mjs`、`pace.mjs` 等调度和限速逻辑抽成通用任务队列，补单测、去重和一致性指标。对外只用中性描述，不公开业务内容。
-7. **miaomiaowu-rs / Thermoptic（测试质量 / Rust）**
-   - 给两边加 CI，统计差分测试和 parity 覆盖率；Thermoptic 做 Go vs Rust 基准和协议 fuzz。
-8. **tg-spider（数据工程）**
-   - 把采集 → 分析 → 去重流水线画成架构图并补指标；加 CI。
-9. **Mira（音视频 / 客户端）**
-   - 播放和同步链路的集成测试、首帧时间和卡顿率等性能指标；可加转码 / HLS 实验。
-
-### P2：JobPulse（只放老项目没有位置的方向）
-- M1 Go 分布式采集、M2 Java 订阅服务、M3 Spark/Flink、M4 PyTorch 推荐（含 CTR 排序与 A/B）、M6 C++ 内核、M7 k3s/SRE、M5 Agent（复用 Nerv）、M8 前端。详见 [PRD.md](PRD.md)、[PLAN.md](PLAN.md)。
-
-## 4. 风险与前置事项
-- **SuperAccounting 仓库里有真实客户的工资单和邮件**：公开或给面试官看之前，必须先清理历史并脱敏。
-- 简历上每个项目的行数、测试数，要在扩展完成后精确重算（本表是粗算）。
-- jav、tg-spider 的业务内容不宜公开展示；简历只写技术，不放链接。
-- 作者不是本人的仓库一律不写，除非你确认是自己的账号。
+## 5. 风险
+- 三个项目要讲“深”，每个方向至少一个带实测数据的深度点；一项技术只是跑通了，就不写进对应版本的简历。
+- 简历上的数字（行数、测试数、性能）在扩展完成后重新精确统计。
+- SuperAccounting 仓库里有真实客户文件（盘点 agent 报告），既然不上简历，至少不要公开这个仓库。

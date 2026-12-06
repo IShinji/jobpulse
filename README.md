@@ -4,4 +4,4 @@
 
 - 需求文档：[docs/PRD.md](docs/PRD.md)
 - 开发计划：[docs/PLAN.md](docs/PLAN.md)
-- 项目组合规划（老项目扩展 + 方向对照）：[docs/PORTFOLIO.md](docs/PORTFOLIO.md)
+- 项目组合规划（3 个主力项目覆盖全部方向）：[docs/PORTFOLIO.md](docs/PORTFOLIO.md)
