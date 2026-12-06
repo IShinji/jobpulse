@@ -1,0 +1,30 @@
+name: import-jobwatch
+on:
+  pull_request:
+    paths: ["scripts/import-jobwatch/**", "migrations/**", ".github/workflows/import-jobwatch.yml"]
+  push:
+    branches: [main]
+    paths: ["scripts/import-jobwatch/**", "migrations/**", ".github/workflows/import-jobwatch.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: jobpulse
+          POSTGRES_PASSWORD: jobpulse-dev
+          POSTGRES_DB: jobpulse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobpulse" --health-interval 5s --health-retries 20
+    env:
+      JOBPULSE_PG_DSN: postgresql://jobpulse:jobpulse-dev@localhost:5432/jobpulse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/import-jobwatch/requirements.txt
+      - run: python -m pytest -q
+        working-directory: scripts/import-jobwatch

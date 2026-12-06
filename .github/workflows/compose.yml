@@ -1,0 +1,13 @@
+name: compose
+on:
+  pull_request:
+    paths: ["deploy/compose/**", ".github/workflows/compose.yml"]
+  push:
+    branches: [main]
+    paths: ["deploy/compose/**", ".github/workflows/compose.yml"]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f deploy/compose/compose.yaml config -q

@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package jobpulse.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jobpulse/v1/job.proto";
+
+// JobChangeType 是岗位变更的种类。
+enum JobChangeType {
+  JOB_CHANGE_TYPE_UNSPECIFIED = 0;
+  // 新增岗位。
+  JOB_CHANGE_TYPE_CREATED = 1;
+  // 已有岗位的字段（如 JD）被修改。
+  JOB_CHANGE_TYPE_UPDATED = 2;
+  // 岗位下线。
+  JOB_CHANGE_TYPE_REMOVED = 3;
+}
+
+// JobChanged 是写入 Kafka 的岗位变更事件，按 job_key 分区。
+message JobChanged {
+  // 事件 ID，用于消费端幂等。
+  string event_id = 1;
+  string job_key = 2;
+  JobChangeType change_type = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+  // 变更后的快照；REMOVED 时可为空。
+  Job job = 5;
+  // UPDATED 时发生变化的字段名。
+  repeated string changed_fields = 6;
+}
