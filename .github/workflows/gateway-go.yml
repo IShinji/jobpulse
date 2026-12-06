@@ -1,0 +1,35 @@
+name: gateway-go
+on:
+  pull_request:
+    paths: ["services/gateway-go/**", ".github/workflows/gateway-go.yml"]
+  push:
+    branches: [main]
+    paths: ["services/gateway-go/**", ".github/workflows/gateway-go.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/gateway-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/gateway-go/go.mod
+          cache-dependency-path: services/gateway-go/go.sum
+      - run: go vet ./... && go vet -tags integration ./integration/...
+      - run: test -z "$(gofmt -l .)"
+      - run: go test -race ./...
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/gateway-go/go.mod
+          cache-dependency-path: services/gateway-go/go.sum
+      - run: docker compose -f deploy/compose/compose.yaml up -d --wait kafka
+      - run: go test -tags integration -count=1 -v ./integration/...
+        working-directory: services/gateway-go
+      - if: always()
+        run: docker compose -f deploy/compose/compose.yaml down --volumes

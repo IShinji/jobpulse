@@ -1,0 +1,28 @@
+name: gateway-rs
+on:
+  pull_request:
+    paths: ["services/gateway-rs/**", ".github/workflows/gateway-rs.yml"]
+  push:
+    branches: [main]
+    paths: ["services/gateway-rs/**", ".github/workflows/gateway-rs.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/gateway-rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/gateway-rs
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: docker compose -f ../../deploy/compose/compose.yaml up -d --wait kafka
+      - run: cargo test -- --ignored
+      - if: always()
+        run: docker compose -f ../../deploy/compose/compose.yaml down --volumes
