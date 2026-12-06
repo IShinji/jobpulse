@@ -1,0 +1,48 @@
+name: cpp-kernels
+on:
+  pull_request:
+    paths: ["services/simcore-cpp/**", ".github/workflows/cpp-kernels.yml"]
+  push:
+    branches: [main]
+    paths: ["services/simcore-cpp/**", ".github/workflows/cpp-kernels.yml"]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu-24.04-arm：GitHub 公共仓库免费的 arm64 runner，走 NEON 路径（与目标机同为 arm64）；
+        # ubuntu-latest：x86_64，NEON 不可用，验证标量回退。
+        os: [ubuntu-24.04-arm, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: services/simcore-cpp
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: GoogleTest
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build -j
+          ctest --test-dir build --output-on-failure
+      - name: GoogleTest（ASan + UBSan）
+        run: |
+          cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSIMCORE_SANITIZE=ON
+          cmake --build build-asan -j
+          ./build-asan/simcore_tests
+      - name: GoogleTest（编译期强制标量）
+        run: |
+          cmake -S . -B build-scalar -G Ninja -DSIMCORE_FORCE_SCALAR=ON
+          cmake --build build-scalar -j
+          ./build-scalar/simcore_tests
+      - uses: astral-sh/setup-uv@v5
+      - name: pytest（pybind11 + numpy 一致性）
+        run: |
+          uv sync --python 3.12
+          uv run ruff check .
+          uv run pytest -q
+      - name: 基准冒烟（不作为数字来源）
+        run: |
+          cmake -S . -B build-bench -G Ninja -DSIMCORE_TESTS=OFF -DSIMCORE_BENCH=ON
+          cmake --build build-bench -j
+          ./build-bench/simcore_bench --benchmark_min_time=0.01s

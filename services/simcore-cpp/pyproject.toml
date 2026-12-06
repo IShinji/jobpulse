@@ -1,0 +1,28 @@
+[build-system]
+requires = ["scikit-build-core>=0.10"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "simcore"
+version = "0.1.0"
+description = "JobPulse M6: SimHash/MinHash 去重与 SIMD top-k 检索内核（C++20 + pybind11）"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.scikit-build]
+cmake.version = ">=3.24"
+wheel.packages = ["python/simcore"]
+build-dir = "build/{wheel_tag}"
+
+[tool.scikit-build.cmake.define]
+SIMCORE_PYTHON = "ON"
+SIMCORE_TESTS = "OFF"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
