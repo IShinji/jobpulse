@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 全局日志脱敏：把 %m/%msg/%message 换成 MaskingConverter，再沿用 Spring Boot 默认配置。 -->
+<configuration>
+    <conversionRule conversionWord="m" converterClass="dev.jobpulse.subscription.privacy.MaskingConverter"/>
+    <conversionRule conversionWord="msg" converterClass="dev.jobpulse.subscription.privacy.MaskingConverter"/>
+    <conversionRule conversionWord="message" converterClass="dev.jobpulse.subscription.privacy.MaskingConverter"/>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
