@@ -22,10 +22,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--pg", action="store_true", help="写 Postgres（DATABASE_URL）")
     ap.add_argument("--partitions", type=int, default=8, help="spark.sql.shuffle.partitions")
     ap.add_argument("--driver-memory", default="1g")
+    ap.add_argument("--cores", default="*", help="local[N] 的 N（Python worker 并发数）")
     a = ap.parse_args(argv)
 
     t0 = time.perf_counter()
-    spark = make_spark(shuffle_partitions=a.partitions, driver_memory=a.driver_memory)
+    spark = make_spark(
+        shuffle_partitions=a.partitions, driver_memory=a.driver_memory, cores=a.cores
+    )
     t1 = time.perf_counter()
     jobs = load_backup(spark, a.backup).cache()
     n_jobs = jobs.count()

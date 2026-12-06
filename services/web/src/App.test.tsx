@@ -7,7 +7,9 @@ const job = { key: "s:1", source: "s", title: "Rust Engineer", cities: ["NYC"], 
 beforeEach(() => {
   window.location.hash = "";
   vi.stubGlobal("fetch", vi.fn(async (u: string) => {
-    const body = u.startsWith("/api/stats")
+    const body = u.startsWith("/api/trends")
+      ? { metric: u.includes("metric=new") ? "new" : "active", directions: ["backend"], points: [{ week: "2026-11-02", skill: "go", count: u.includes("metric=new") ? 1 : 4 }] }
+      : u.startsWith("/api/stats")
       ? { total: 3, online: 2, bySource: [{ name: "s", count: 3 }], byCity: [{ name: "NYC", count: 2 }] }
       : u.startsWith("/api/jobs/")
         ? { ...job, description: "职责全文", requirement: "要求全文", url: "https://example.org/j/1" }
@@ -34,4 +36,13 @@ it("搜索用键盘提交并带上过滤参数，进入详情看到 JD 全文", 
   await user.click(await screen.findByRole("link", { name: /Rust Engineer/ }));
   expect(await screen.findByText("职责全文")).toBeInTheDocument();
   expect(screen.getByText("要求全文")).toBeInTheDocument();
+});
+
+it("看板显示技能趋势图，可切换指标与方向", async () => {
+  render(<App />);
+  const user = userEvent.setup();
+  expect(await screen.findByRole("img", { name: /技能趋势/ })).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("指标"), "new");
+  await user.selectOptions(screen.getByLabelText("方向"), "backend");
+  await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u) === "/api/trends?metric=new&direction=backend")).toBe(true));
 });

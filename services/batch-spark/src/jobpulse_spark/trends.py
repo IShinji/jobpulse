@@ -29,11 +29,14 @@ JOB_SCHEMA = T.StructType(
 
 
 def make_spark(
-    app: str = "jobpulse-skill-trends", shuffle_partitions: int = 8, driver_memory: str = "1g"
+    app: str = "jobpulse-skill-trends",
+    shuffle_partitions: int = 8,
+    driver_memory: str = "1g",
+    cores: str = "*",
 ) -> SparkSession:
     _ = rules.ML_SRC  # 先导入 rules：把 ml-py 路径写进 PYTHONPATH，再拉起 JVM
     return (
-        SparkSession.builder.master("local[*]")
+        SparkSession.builder.master(f"local[{cores}]")
         .appName(app)
         .config("spark.driver.memory", driver_memory)
         .config("spark.sql.shuffle.partitions", str(shuffle_partitions))

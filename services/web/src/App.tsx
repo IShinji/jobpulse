@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { fetchJob, fetchJobs, fetchStats, type JobDetail, type JobSummary, type Stats } from "./api";
+import { TrendPanel } from "./TrendChart";
 import { VirtualList } from "./VirtualList";
 
 function useHash() {
@@ -34,6 +35,7 @@ function Dashboard() {
       <dl><dt>岗位总数</dt><dd>{s.total}</dd><dt>在线</dt><dd>{s.online}</dd></dl>
       <CountTable caption="按来源" rows={s.bySource} />
       <CountTable caption="按城市" rows={s.byCity} />
+      <TrendPanel />
     </section>
   );
 }
