@@ -75,6 +75,7 @@ def evaluate_grouped(
     n_splits: int = 5,
     seed: int = 0,
     mlp_epochs: int = 200,
+    oof_out: dict | None = None,
 ) -> dict:
     """GroupKFold 出折预测汇总后算 AUC / logloss；prior = 训练折正例率（常数基线）。"""
     oof = {k: np.zeros(len(y)) for k in ("prior", "lr", "gbdt", "mlp")}
@@ -84,6 +85,8 @@ def evaluate_grouped(
             m = make().fit(x[tr], y[tr])
             p = m.predict_proba(x[te])
             oof[name][te] = p[:, 1] if p.ndim == 2 else p
+    if oof_out is not None:
+        oof_out.update(oof)
     eps = 1e-6
     return {
         k: {

@@ -7,6 +7,7 @@ Python 3.12 + uv + PyTorch（macOS arm64 用 MPS，Linux CI 用 CPU 版 torch）
 - `src/jobpulse_ml/twotower.py`：双塔 + InfoNCE（in-batch negatives，同组假负例屏蔽）
 - `src/jobpulse_ml/ctr.py`：分组交叉验证的 AUC / logloss 对照
 - `scripts/run_ranking.py`：端到端实验，结果见 `../../eval/RANKING.md`
+- `src/jobpulse_ml/stats.py` + `scripts/run_seeds.py`：多种子汇总（t 区间、配对检验、方向组 bootstrap AUC），见 RANKING.md 第 3 节
 
 ```sh
 uv sync && uv run ruff check . && uv run pytest -q    # 单测只用合成数据，不下载模型
