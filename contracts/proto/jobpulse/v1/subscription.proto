@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package jobpulse.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// NotificationChannel 是通知的投递渠道。
+enum NotificationChannel {
+  NOTIFICATION_CHANNEL_UNSPECIFIED = 0;
+  NOTIFICATION_CHANNEL_EMAIL = 1;
+  NOTIFICATION_CHANNEL_WEBHOOK = 2;
+}
+
+// SubscriptionFilter 描述订阅的匹配条件，字段之间为 AND，列表内为 OR。
+message SubscriptionFilter {
+  repeated string sources = 1;
+  repeated string keywords = 2;
+  repeated string cities = 3;
+  repeated string categories = 4;
+}
+
+// Subscription 是用户对岗位变更的订阅。
+message Subscription {
+  string subscription_id = 1;
+  string user_id = 2;
+  SubscriptionFilter filter = 3;
+  NotificationChannel channel = 4;
+  bool active = 5;
+  google.protobuf.Timestamp created_at = 6;
+}

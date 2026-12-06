@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package jobpulse.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Job 是一条归一化后的岗位记录。
+message Job {
+  // 全局唯一键：<source>:<source_job_id>。
+  string key = 1;
+  // 来源公司/渠道，如 "ByteDance"。
+  string source = 2;
+  // 来源侧的岗位 ID。
+  string source_job_id = 3;
+  string code = 4;
+  string title = 5;
+  repeated string cities = 6;
+  string state = 7;
+  string country = 8;
+  string category = 9;
+  string recruit_type = 10;
+  // JD 全文：职责与要求。
+  string description = 11;
+  string requirement = 12;
+  string url = 13;
+  google.protobuf.Timestamp published_at = 14;
+  google.protobuf.Timestamp first_seen_at = 15;
+  google.protobuf.Timestamp last_seen_at = 16;
+  bool online = 17;
+}

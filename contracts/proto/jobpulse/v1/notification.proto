@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package jobpulse.v1;
+
+import "google/protobuf/timestamp.proto";
+import "jobpulse/v1/job_changed.proto";
+import "jobpulse/v1/subscription.proto";
+
+// NotificationStatus 是通知的投递状态。
+enum NotificationStatus {
+  NOTIFICATION_STATUS_UNSPECIFIED = 0;
+  NOTIFICATION_STATUS_PENDING = 1;
+  NOTIFICATION_STATUS_SENT = 2;
+  NOTIFICATION_STATUS_FAILED = 3;
+}
+
+// Notification 是一次匹配到订阅后要投递的通知。
+message Notification {
+  string notification_id = 1;
+  string subscription_id = 2;
+  string user_id = 3;
+  NotificationChannel channel = 4;
+  // 触发本通知的事件 ID；(subscription_id, event_id) 唯一，保证不重复通知。
+  string event_id = 5;
+  string job_key = 6;
+  JobChangeType change_type = 7;
+  NotificationStatus status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp sent_at = 10;
+}
