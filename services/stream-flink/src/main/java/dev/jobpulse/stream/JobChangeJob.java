@@ -42,35 +42,50 @@ public final class JobChangeJob {
                 .withIdleness(idle);
     }
 
+    /** 作业的拓扑参数；main 从环境变量读取，测试直接构造。 */
+    record Settings(String brokers, String snapshotTopic, String changesTopic, String lateTopic, String groupId,
+            Duration outOfOrder, Duration idle, Duration offline, Duration ttl) {}
+
     public static void main(String[] args) throws Exception {
-        String brokers = env("KAFKA_BROKERS", "localhost:19092");
-        Duration outOfOrder = Duration.ofMinutes(Long.parseLong(env("OUT_OF_ORDER_MINUTES", "10")));
-        Duration offline = Duration.ofHours(Long.parseLong(env("OFFLINE_AFTER_HOURS", "48")));
-        Duration ttl = Duration.ofDays(Long.parseLong(env("STATE_TTL_DAYS", "30")));
+        Settings s = new Settings(
+                env("KAFKA_BROKERS", "localhost:19092"),
+                env("SNAPSHOT_TOPIC", "jobpulse.job_snapshots"),
+                env("CHANGES_TOPIC", "jobpulse.job_changed.stream"),
+                env("LATE_TOPIC", "jobpulse.job_snapshots.late"),
+                env("GROUP_ID", "stream-flink"),
+                Duration.ofMinutes(Long.parseLong(env("OUT_OF_ORDER_MINUTES", "10"))),
+                Duration.ofMinutes(5),
+                Duration.ofHours(Long.parseLong(env("OFFLINE_AFTER_HOURS", "48"))),
+                Duration.ofDays(Long.parseLong(env("STATE_TTL_DAYS", "30"))));
 
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         env.enableCheckpointing(Long.parseLong(env("CHECKPOINT_MS", "60000")));
+        build(env, s);
+        env.execute("jobpulse-job-change-detector");
+    }
 
+    /** Kafka 快照 → 变更检测 → Kafka（变更 + 迟到侧输出）。 */
+    static void build(StreamExecutionEnvironment env, Settings s) {
         KafkaSource<Job> source = KafkaSource.<Job>builder()
-                .setBootstrapServers(brokers)
-                .setTopics(env("SNAPSHOT_TOPIC", "jobpulse.job_snapshots"))
-                .setGroupId(env("GROUP_ID", "stream-flink"))
+                .setBootstrapServers(s.brokers())
+                .setTopics(s.snapshotTopic())
+                .setGroupId(s.groupId())
                 .setStartingOffsets(OffsetsInitializer.earliest())
                 .setValueOnlyDeserializer(new JobDeserializer())
                 .build();
 
         SingleOutputStreamOperator<JobChanged> changes = env
-                .fromSource(source, watermarks(outOfOrder, Duration.ofMinutes(5)), "job-snapshots")
+                .fromSource(source, watermarks(s.outOfOrder(), s.idle()), "job-snapshots")
                 .keyBy(Job::getKey)
-                .process(new JobChangeDetector(offline, ttl))
+                .process(new JobChangeDetector(s.offline(), s.ttl()))
                 .name("detect-changes")
                 .uid("detect-changes");
 
         changes.sinkTo(KafkaSink.<JobChanged>builder()
-                .setBootstrapServers(brokers)
+                .setBootstrapServers(s.brokers())
                 .setDeliveryGuarantee(DeliveryGuarantee.AT_LEAST_ONCE) // 消费端按 event_id 幂等
                 .setRecordSerializer(KafkaRecordSerializationSchema.<JobChanged>builder()
-                        .setTopic(env("CHANGES_TOPIC", "jobpulse.job_changed.stream"))
+                        .setTopic(s.changesTopic())
                         .setKeySerializationSchema((SerializationSchema<JobChanged>) e -> e.getJobKey().getBytes())
                         .setValueSerializationSchema((SerializationSchema<JobChanged>) JobChanged::toByteArray)
                         .build())
@@ -78,14 +93,12 @@ public final class JobChangeJob {
 
         DataStream<Job> late = changes.getSideOutput(JobChangeDetector.LATE);
         late.sinkTo(KafkaSink.<Job>builder()
-                .setBootstrapServers(brokers)
+                .setBootstrapServers(s.brokers())
                 .setRecordSerializer(KafkaRecordSerializationSchema.<Job>builder()
-                        .setTopic(env("LATE_TOPIC", "jobpulse.job_snapshots.late"))
+                        .setTopic(s.lateTopic())
                         .setValueSerializationSchema((SerializationSchema<Job>) Job::toByteArray)
                         .build())
                 .build()).name("late-sink");
-
-        env.execute("jobpulse-job-change-detector");
     }
 
     static final class JobDeserializer implements DeserializationSchema<Job> {

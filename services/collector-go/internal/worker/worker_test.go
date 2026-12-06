@@ -14,6 +14,7 @@ import (
 type fakeAdapter struct {
 	errs  []error
 	calls int
+	jobs  []model.Job
 }
 
 func (f *fakeAdapter) Source() string { return "acme" }
@@ -22,6 +23,9 @@ func (f *fakeAdapter) FetchPage(ctx context.Context, page int) (adapter.Page, er
 	f.calls++
 	if f.calls <= len(f.errs) {
 		return adapter.Page{}, f.errs[f.calls-1]
+	}
+	if f.jobs != nil {
+		return adapter.Page{Complete: true, Jobs: f.jobs}, nil
 	}
 	return adapter.Page{Complete: true, Jobs: []model.Job{{Source: "acme", SourceJobID: "1", Title: "SWE"}}}, nil
 }
@@ -133,5 +137,43 @@ func TestProcessUnknownSourceDropped(t *testing.T) {
 	w, _, _, _ := newTestWorker(&fakeAdapter{}, &fakeLeaser{}, &fakeStore{})
 	if err := w.Process(context.Background(), model.Task{Source: "nope", Page: 1}); !errors.Is(err, ErrUnknownSource) {
 		t.Fatal(err)
+	}
+}
+
+type fakeSnapshots struct {
+	jobs []model.Job
+	now  time.Time
+	n    int
+}
+
+func (f *fakeSnapshots) Publish(ctx context.Context, jobs []model.Job, now time.Time) error {
+	f.n++
+	f.jobs, f.now = jobs, now
+	return nil
+}
+
+func TestProcessPublishesSnapshotsAfterApply(t *testing.T) {
+	a := &fakeAdapter{jobs: []model.Job{{Source: "acme", SourceJobID: "1"}, {Source: "acme", SourceJobID: "2"}}}
+	w, _, _, _ := newTestWorker(a, &fakeLeaser{}, &fakeStore{})
+	snaps := &fakeSnapshots{}
+	w.WithSnapshots(snaps)
+	if err := w.Process(context.Background(), model.Task{Source: "acme", Page: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if snaps.n != 1 || len(snaps.jobs) != 2 || snaps.now.IsZero() {
+		t.Fatalf("快照应在写库后整页发布一次: %+v", snaps)
+	}
+}
+
+func TestProcessDoesNotPublishSnapshotsWhenFenced(t *testing.T) {
+	a := &fakeAdapter{jobs: []model.Job{{Source: "acme", SourceJobID: "1"}}}
+	w, _, _, _ := newTestWorker(a, &fakeLeaser{}, &fakeStore{err: ErrFenced})
+	snaps := &fakeSnapshots{}
+	w.WithSnapshots(snaps)
+	if err := w.Process(context.Background(), model.Task{Source: "acme", Page: 1}); !errors.Is(err, ErrFenced) {
+		t.Fatalf("err=%v", err)
+	}
+	if snaps.n != 0 {
+		t.Fatal("被 fencing 拒绝的写入不应发布快照")
 	}
 }

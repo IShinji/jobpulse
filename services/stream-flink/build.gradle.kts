@@ -27,6 +27,11 @@ dependencies {
     testImplementation("org.apache.flink:flink-streaming-java:$flinkVersion:tests")
     testImplementation("org.apache.flink:flink-runtime:$flinkVersion:tests")
     testImplementation("org.apache.flink:flink-test-utils:$flinkVersion")
+    testImplementation(platform("org.testcontainers:testcontainers-bom:1.21.4"))
+    testImplementation("org.testcontainers:kafka")
+    testImplementation("org.testcontainers:junit-jupiter")
+    // testcontainers 的 docker 客户端运行时要 commons-codec，Flink 依赖树里没有。
+    testRuntimeOnly("commons-codec:commons-codec:1.17.1")
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

@@ -1,10 +1,10 @@
 name: stream-flink
 on:
   pull_request:
-    paths: ["services/stream-flink/**", "contracts/proto/**", ".github/workflows/stream-flink.yml"]
+    paths: ["services/stream-flink/**", "contracts/proto/**", "services/collector-go/internal/events/testdata/**", ".github/workflows/stream-flink.yml"]
   push:
     branches: [main]
-    paths: ["services/stream-flink/**", "contracts/proto/**", ".github/workflows/stream-flink.yml"]
+    paths: ["services/stream-flink/**", "contracts/proto/**", "services/collector-go/internal/events/testdata/**", ".github/workflows/stream-flink.yml"]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -18,5 +18,5 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      # 算子测试（KeyedOneInputStreamOperatorTestHarness）+ MiniCluster 端到端。
+      # 算子测试 + MiniCluster 端到端 + Testcontainers Kafka 端到端（runner 自带 Docker）。
       - run: ./gradlew --no-daemon build

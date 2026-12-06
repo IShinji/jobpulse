@@ -40,6 +40,11 @@ type Flusher interface {
 	Flush(ctx context.Context) (int, error)
 }
 
+// SnapshotPublisher 把一页岗位的完整快照发到 jobpulse.job_snapshots（stream-flink 的输入）。
+type SnapshotPublisher interface {
+	Publish(ctx context.Context, jobs []model.Job, now time.Time) error
+}
+
 type Config struct {
 	Owner    string
 	LeaseTTL time.Duration
@@ -57,6 +62,7 @@ type Worker struct {
 	limiter  Limiter
 	store    Store
 	flusher  Flusher
+	snaps    SnapshotPublisher
 	sleep    func(context.Context, time.Duration) error
 	now      func() time.Time
 }
@@ -69,6 +75,12 @@ func New(cfg Config, adapters map[string]adapter.Adapter, l Leaser, lim Limiter,
 		cfg.MaxAttempts = 1
 	}
 	return &Worker{cfg: cfg, adapters: adapters, leaser: l, limiter: lim, store: s, flusher: f, sleep: sleepCtx, now: time.Now}
+}
+
+// WithSnapshots 启用快照发布；不调用则不发快照。
+func (w *Worker) WithSnapshots(p SnapshotPublisher) *Worker {
+	w.snaps = p
+	return w
 }
 
 func sleepCtx(ctx context.Context, d time.Duration) error {
@@ -162,9 +174,16 @@ func (w *Worker) Process(ctx context.Context, t model.Task) error {
 	if err != nil {
 		return err
 	}
-	n, err := w.store.ApplyPage(wctx, t.Key(), l.Token, t.Source, p, w.now())
+	now := w.now()
+	n, err := w.store.ApplyPage(wctx, t.Key(), l.Token, t.Source, p, now)
 	if err != nil {
 		return err
+	}
+	// 只在写库成功（fencing 通过）后发快照；失败不重试抓取，下一轮调度会再发一次完整快照。
+	if w.snaps != nil && len(p.Jobs) > 0 {
+		if err := w.snaps.Publish(ctx, p.Jobs, now); err != nil {
+			slog.Warn("发布岗位快照失败，等下一轮抓取补发", "task", t.Key(), "err", err)
+		}
 	}
 	slog.Info("任务完成", "task", t.Key(), "token", l.Token, "jobs", len(p.Jobs), "changes", n)
 	if _, err := w.flusher.Flush(ctx); err != nil {

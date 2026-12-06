@@ -61,7 +61,7 @@ func (s *Store) ApplyPage(ctx context.Context, taskKey string, token int64, sour
 		if ct == jobpulsev1.JobChangeType_JOB_CHANGE_TYPE_UNSPECIFIED {
 			continue
 		}
-		if err := addEvent(ctx, tx, j.Key(), ct, toProto(j, now, true), fields, j.ContentHash(), token, now); err != nil {
+		if err := addEvent(ctx, tx, j.Key(), ct, ToProto(j, now, true), fields, j.ContentHash(), token, now); err != nil {
 			return 0, err
 		}
 		changes++
@@ -138,7 +138,8 @@ func upsertJob(ctx context.Context, tx pgx.Tx, j model.Job, now time.Time) (jobp
 	return jobpulsev1.JobChangeType_JOB_CHANGE_TYPE_UNSPECIFIED, nil, nil
 }
 
-func toProto(j model.Job, now time.Time, online bool) *jobpulsev1.Job {
+// ToProto 把采集侧岗位转成契约 jobpulse.v1.Job（last_seen_at=now）。
+func ToProto(j model.Job, now time.Time, online bool) *jobpulsev1.Job {
 	pj := &jobpulsev1.Job{
 		Key: j.Key(), Source: j.Source, SourceJobId: j.SourceJobID, Code: j.Code, Title: j.Title,
 		Cities: j.Cities, State: j.State, Country: j.Country, Category: j.Category, RecruitType: j.RecruitType,

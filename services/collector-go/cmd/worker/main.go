@@ -64,7 +64,8 @@ func run() error {
 		MaxBackoff:  config.Duration("BACKOFF_MAX", 2*time.Minute),
 	}, byName, lease.New(rdb),
 		ratelimit.New(rdb, config.Float("RATE_CAPACITY", 2), config.Float("RATE_PER_SEC", 0.5)),
-		store.New(db), events.NewOutbox(db, prod, config.Get("EVENTS_TOPIC", "jobpulse.job_changed")))
+		store.New(db), events.NewOutbox(db, prod, config.Get("EVENTS_TOPIC", "jobpulse.job_changed"))).
+		WithSnapshots(events.NewSnapshots(prod, config.Get("SNAPSHOTS_TOPIC", "jobpulse.job_snapshots")))
 	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers),
 		kgo.ConsumerGroup(config.Get("CONSUMER_GROUP", "collector-workers")),
 		kgo.ConsumeTopics(config.Get("TASKS_TOPIC", "collector.tasks")),

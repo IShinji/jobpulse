@@ -39,7 +39,9 @@ collector-go 已经在写 Postgres 的同一事务里比对 `content_hash` 并�
 - 只有决定由 Flink 取代 collector 的 outbox 发布时，才把 CHANGES_TOPIC 指向 `jobpulse.job_changed`，同时关闭 collector 的 outbox 发布；两者不同时向同一 topic 写。
 - 两边 `event_id` 算法不同（collector 用 fencing token，这里用事件时间），不能靠 ID 跨源去重。
 
-输入 topic `jobpulse.job_snapshots` 目前**还没有生产者**：collector-go 现在只发 `JobChanged`。接入方式（待定，不在本 Issue）：collector 每抓到一条岗位就把 `Job` 快照发到该 topic。
+输入 topic `jobpulse.job_snapshots` 由 collector-go 生产（`services/collector-go/internal/events/snapshot.go`）：每次抓取写库成功后，把整页岗位（含未变化的）逐条发成 protobuf `Job`，键 = job key，`last_seen_at` = 抓取时间。字节格式由 Go 侧 golden 文件固定，`SnapshotContractTest` 解析它，`KafkaPipelineIT` 用 Testcontainers 起 Kafka 跑完整 KafkaSource → 检测 → KafkaSink。
+
+消费方：`jobpulse.job_changed` → subscription-java；`jobpulse.job_changed.stream` → 目前没有消费方。
 
 ## 配置（环境变量）
 
@@ -56,7 +58,7 @@ collector-go 已经在写 Postgres 的同一事务里比对 `content_hash` 并�
 ## 开发
 
 ```bash
-./gradlew build      # 算子 harness 测试 + MiniCluster 端到端 + 契约哈希向量
+./gradlew build      # 算子 harness 测试 + MiniCluster 端到端 + 契约哈希向量 + Testcontainers Kafka 端到端（需要 Docker）
 ./gradlew run        # 本地跑作业（需要 Kafka）
 ```
 
