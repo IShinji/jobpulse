@@ -1,0 +1,12 @@
+version: v2
+inputs:
+  - directory: ../../contracts/proto
+plugins:
+  - local: protoc-gen-go
+    out: gen
+    opt:
+      - paths=source_relative
+      - Mjobpulse/v1/job.proto=github.com/IShinji/jobpulse/services/collector-go/gen/jobpulse/v1;jobpulsev1
+      - Mjobpulse/v1/job_changed.proto=github.com/IShinji/jobpulse/services/collector-go/gen/jobpulse/v1;jobpulsev1
+      - Mjobpulse/v1/notification.proto=github.com/IShinji/jobpulse/services/collector-go/gen/jobpulse/v1;jobpulsev1
+      - Mjobpulse/v1/subscription.proto=github.com/IShinji/jobpulse/services/collector-go/gen/jobpulse/v1;jobpulsev1
