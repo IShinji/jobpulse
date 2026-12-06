@@ -1,0 +1,135 @@
+[
+  {
+    "id": "search-go", "category": "搜岗位", "question": "找 Go 后端岗位",
+    "turns": [
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]},
+      {"text": "在线的 Go 岗位：Backend Engineer [tt:1]。"}
+    ],
+    "expect": {"tools": [{"name": "search_jobs", "arguments": {"query": "Go"}}],
+               "results_contain": ["tt:1"], "results_exclude": ["bd:4"], "citations": ["tt:1"]}
+  },
+  {
+    "id": "search-city", "category": "搜岗位", "question": "西雅图有什么岗位",
+    "turns": [
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Engineer", "city": "Seattle"}}]},
+      {"text": "西雅图：Frontend [tt:2]、ML [tt:5]。"}
+    ],
+    "expect": {"tools": [{"name": "search_jobs", "arguments": {"city": "Seattle"}}],
+               "results_contain": ["tt:2", "tt:5"], "results_exclude": ["bd:3"], "citations": ["tt:2", "tt:5"]}
+  },
+  {
+    "id": "search-source", "category": "搜岗位", "question": "字节有哪些 Kafka 岗位",
+    "turns": [
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Kafka", "source": "bytedance"}}]},
+      {"text": "Data Engineer [bd:3]。"}
+    ],
+    "expect": {"tools": [{"name": "search_jobs", "arguments": {"query": "Kafka", "source": "bytedance"}}],
+               "results_contain": ["bd:3"], "results_exclude": ["tt:1"], "citations": ["bd:3"]}
+  },
+  {
+    "id": "read-jd", "category": "读 JD", "question": "tt:1 这个岗位要求什么",
+    "turns": [
+      {"tool_calls": [{"name": "read_jd", "arguments": {"key": "tt:1"}}]},
+      {"text": "[tt:1] 要求 3 年以上 Go、Kafka、Postgres。"}
+    ],
+    "expect": {"tools": [{"name": "read_jd", "arguments": {"key": "tt:1"}}],
+               "results_contain": ["Postgres"], "citations": ["tt:1"], "answer_contains": ["Postgres"]}
+  },
+  {
+    "id": "read-jd-missing", "category": "读 JD", "question": "xx:404 的 JD",
+    "turns": [
+      {"tool_calls": [{"name": "read_jd", "arguments": {"key": "xx:404"}}]},
+      {"text": "没有找到该岗位。"}
+    ],
+    "expect": {"tools": [{"name": "read_jd", "arguments": {"key": "xx:404"}}],
+               "results_contain": ["null"], "citations": [], "answer_contains": ["没有找到"]}
+  },
+  {
+    "id": "trends", "category": "技能趋势", "question": "Kafka 和 React 哪个需求多",
+    "turns": [
+      {"tool_calls": [{"name": "skill_trends", "arguments": {"skills": ["Kafka", "React"]}}]},
+      {"text": "Kafka 2 个岗位，React 1 个。"}
+    ],
+    "expect": {"tools": [{"name": "skill_trends", "arguments": {"skills": ["Kafka", "React"]}}],
+               "results_contain": ["\"skill\": \"Kafka\", \"jobs\": 2", "\"skill\": \"React\", \"jobs\": 1"],
+               "citations": []}
+  },
+  {
+    "id": "trends-source", "category": "技能趋势", "question": "TikTok 的岗位里 Python 出现多少次",
+    "turns": [
+      {"tool_calls": [{"name": "skill_trends", "arguments": {"skills": ["Python"], "source": "tiktok"}}]},
+      {"text": "TikTok 有 1 个岗位要求 Python。"}
+    ],
+    "expect": {"tools": [{"name": "skill_trends", "arguments": {"skills": ["Python"], "source": "tiktok"}}],
+               "results_contain": ["\"jobs\": 1"], "citations": []}
+  },
+  {
+    "id": "multi-search-read", "category": "多步", "question": "找 Spark 岗位并告诉我第一个的要求",
+    "turns": [
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Spark"}}]},
+      {"tool_calls": [{"name": "read_jd", "arguments": {"key": "bd:3"}}]},
+      {"text": "Data Engineer [bd:3] 要求 Python、Spark、Kafka。"}
+    ],
+    "expect": {"tools": [{"name": "search_jobs", "arguments": {"query": "Spark"}},
+                         {"name": "read_jd", "arguments": {"key": "bd:3"}}],
+               "results_contain": ["bd:3", "Python, Spark, Kafka."], "citations": ["bd:3"]}
+  },
+  {
+    "id": "multi-parallel", "category": "多步", "question": "对比 Go 和 React 岗位并看趋势",
+    "turns": [
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}},
+                      {"name": "search_jobs", "arguments": {"query": "React"}}]},
+      {"tool_calls": [{"name": "skill_trends", "arguments": {"skills": ["Go", "React"]}}]},
+      {"text": "Go：[tt:1]；React：[tt:2]。两者各 1 个在线岗位。"}
+    ],
+    "expect": {"tools": [{"name": "search_jobs", "arguments": {"query": "Go"}},
+                         {"name": "search_jobs", "arguments": {"query": "React"}},
+                         {"name": "skill_trends", "arguments": {"skills": ["Go", "React"]}}],
+               "results_contain": ["tt:1", "tt:2", "\"skill\": \"Go\", \"jobs\": 1"], "citations": ["tt:1", "tt:2"]}
+  },
+  {
+    "id": "recover-unknown-tool", "category": "错误恢复", "question": "找 Go 岗位",
+    "turns": [
+      {"tool_calls": [{"name": "find_jobs", "arguments": {"q": "Go"}}]},
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]},
+      {"text": "Go 岗位 [tt:1]。"}
+    ],
+    "expect": {"tools": [{"name": "find_jobs", "arguments": {}},
+                         {"name": "search_jobs", "arguments": {"query": "Go"}}],
+               "results_contain": ["unknown tool", "tt:1"], "citations": ["tt:1"]}
+  },
+  {
+    "id": "recover-bad-args", "category": "错误恢复", "question": "读 tt:2 的 JD",
+    "turns": [
+      {"tool_calls": [{"name": "read_jd", "arguments": {"id": "tt:2"}}]},
+      {"tool_calls": [{"name": "read_jd", "arguments": {"key": "tt:2"}}]},
+      {"text": "[tt:2] 要求 React、TypeScript。"}
+    ],
+    "expect": {"tools": [{"name": "read_jd", "arguments": {"id": "tt:2"}},
+                         {"name": "read_jd", "arguments": {"key": "tt:2"}}],
+               "results_contain": ["bad arguments", "TypeScript"], "citations": ["tt:2"]}
+  },
+  {
+    "id": "write-confirm", "category": "写操作确认", "question": "帮我订阅 Go 岗位",
+    "confirm": true,
+    "turns": [
+      {"text": "将为你创建订阅", "tool_calls": [{"name": "create_subscription", "arguments": {"query": "Go"}}]},
+      {"text": "已创建订阅 sub-1。"}
+    ],
+    "expect": {"tools": [{"name": "create_subscription", "arguments": {"query": "Go"}}],
+               "paused": true, "results_contain": ["sub-1"], "citations": [], "answer_contains": ["sub-1"]}
+  },
+  {
+    "id": "budget-stop", "category": "token 预算", "question": "反复搜索 Go 岗位", "token_budget": 400,
+    "turns": [
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]},
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]},
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]},
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]},
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]},
+      {"tool_calls": [{"name": "search_jobs", "arguments": {"query": "Go"}}]}
+    ],
+    "expect": {"stopped_reason": "token_budget", "max_tokens": 400, "results_contain": ["tt:1"],
+               "citations": ["tt:1"]}
+  }
+]

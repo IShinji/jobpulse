@@ -1,0 +1,7 @@
+[
+  {"key": "tt:1", "source": "tiktok", "id": "1", "title": "Backend Engineer - Go", "cities": ["San Jose"], "description": "Build distributed services in Go and Kafka.", "requirement": "3+ years Go, Kafka, Postgres.", "url": "https://jobs.example.org/tt/1", "online": true},
+  {"key": "tt:2", "source": "tiktok", "id": "2", "title": "Frontend Engineer", "cities": ["Seattle"], "description": "Build web apps with React and TypeScript.", "requirement": "React, TypeScript.", "url": "https://jobs.example.org/tt/2", "online": true},
+  {"key": "bd:3", "source": "bytedance", "id": "3", "title": "Data Engineer", "cities": ["San Jose"], "description": "Pipelines with Spark and Kafka.", "requirement": "Python, Spark, Kafka.", "url": "https://jobs.example.org/bd/3", "online": true},
+  {"key": "bd:4", "source": "bytedance", "id": "4", "title": "Old Go Role", "cities": ["Austin"], "description": "Legacy Go services.", "requirement": "Go.", "url": "https://jobs.example.org/bd/4", "online": false},
+  {"key": "tt:5", "source": "tiktok", "id": "5", "title": "ML Engineer - Recommendation", "cities": ["Seattle"], "description": "Train ranking models with PyTorch.", "requirement": "Python, PyTorch, Spark.", "url": "https://jobs.example.org/tt/5", "online": true}
+]

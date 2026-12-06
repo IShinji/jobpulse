@@ -6,6 +6,8 @@ requires-python = ">=3.12"
 dependencies = [
   "anthropic>=0.40",
   "mcp>=2.3,<3",
+  "opentelemetry-api>=1.27",
+  "opentelemetry-sdk>=1.27",
   "psycopg[binary]>=3.2",
 ]
 
