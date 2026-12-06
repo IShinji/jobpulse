@@ -1,0 +1,12 @@
+{"errors":0,"jobs_per_s":137309.4413829104,"p50_ms":3.947,"p99_ms":14.428,"req_per_s":6865.4720691455195,"requests":137366,"tag":"rs/kafka/1","peak_rss_mb":396,"load":"34.88 59.12 63.00"}
+{"errors":0,"jobs_per_s":225217.44358367342,"p50_ms":2.341,"p99_ms":9.183,"req_per_s":11260.87217918367,"requests":225255,"tag":"go/kafka/1","peak_rss_mb":1054,"load":"30.04 56.44 61.95"}
+{"errors":0,"jobs_per_s":75684.17223134298,"p50_ms":6.212,"p99_ms":38.397,"req_per_s":3784.2086115671486,"requests":75755,"tag":"rs/kafka/2","peak_rss_mb":210,"load":"30.64 54.90 61.27"}
+{"errors":0,"jobs_per_s":186996.97801291948,"p50_ms":2.829,"p99_ms":10.511,"req_per_s":9349.848900645975,"requests":187036,"tag":"go/kafka/2","peak_rss_mb":796,"load":"31.07 53.11 60.44"}
+{"errors":0,"jobs_per_s":99284.16669243222,"p50_ms":5.26,"p99_ms":26.92,"req_per_s":4964.20833462161,"requests":99297,"tag":"rs/kafka/3","peak_rss_mb":372,"load":"32.20 51.91 59.84"}
+{"errors":0,"jobs_per_s":141078.7254500703,"p50_ms":3.681,"p99_ms":16.208,"req_per_s":7053.936272503515,"requests":141104,"tag":"go/kafka/3","peak_rss_mb":735,"load":"29.75 50.11 59.01"}
+{"errors":0,"jobs_per_s":489218.21842591674,"p50_ms":1.006,"p99_ms":4.708,"req_per_s":24460.910921295836,"requests":489239,"tag":"rs/null/1","peak_rss_mb":1431,"load":"33.47 49.69 58.66"}
+{"errors":0,"jobs_per_s":270583.9294611187,"p50_ms":2.101,"p99_ms":8.872,"req_per_s":13529.196473055936,"requests":270603,"tag":"go/null/1","peak_rss_mb":1021,"load":"30.34 47.98 57.84"}
+{"errors":0,"jobs_per_s":431658.9233734552,"p50_ms":1.118,"p99_ms":5.829,"req_per_s":21582.94616867276,"requests":431678,"tag":"rs/null/2","peak_rss_mb":1451,"load":"34.62 47.88 57.58"}
+{"errors":0,"jobs_per_s":235395.6839351058,"p50_ms":2.284,"p99_ms":11.223,"req_per_s":11769.78419675529,"requests":235467,"tag":"go/null/2","peak_rss_mb":1271,"load":"30.85 46.19 56.74"}
+{"errors":0,"jobs_per_s":314682.30393761734,"p50_ms":1.446,"p99_ms":8.7,"req_per_s":15734.115196880866,"requests":314701,"tag":"rs/null/3","peak_rss_mb":602,"load":"31.50 45.31 56.18"}
+{"errors":0,"jobs_per_s":206210.73752836915,"p50_ms":2.629,"p99_ms":12.759,"req_per_s":10310.536876418457,"requests":206232,"tag":"go/null/3","peak_rss_mb":1347,"load":"31.63 44.44 55.62"}
