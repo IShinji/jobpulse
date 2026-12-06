@@ -1,0 +1,32 @@
+name: agent-py
+on:
+  pull_request:
+    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", ".github/workflows/agent-py.yml"]
+  push:
+    branches: [main]
+    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", ".github/workflows/agent-py.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: jobpulse
+          POSTGRES_PASSWORD: jobpulse-dev
+          POSTGRES_DB: jobpulse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobpulse" --health-interval 5s --health-retries 20
+    env:
+      JOBPULSE_PG_DSN: postgresql://jobpulse:jobpulse-dev@localhost:5432/jobpulse
+    defaults:
+      run:
+        working-directory: services/agent-py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked --python 3.12
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q

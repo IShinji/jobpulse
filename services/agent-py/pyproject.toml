@@ -1,0 +1,34 @@
+[project]
+name = "jobpulse-agent"
+version = "0.1.0"
+description = "JobPulse M5 求职 Agent：function calling、MCP 工具、关键词 RAG"
+requires-python = ">=3.12"
+dependencies = [
+  "anthropic>=0.40",
+  "mcp>=2.3,<3",
+  "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[project.scripts]
+jobpulse-agent-mcp = "jobpulse_agent.mcp_server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jobpulse_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
