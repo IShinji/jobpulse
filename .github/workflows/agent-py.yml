@@ -1,10 +1,10 @@
 name: agent-py
 on:
   pull_request:
-    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", "migrations/0004_job_embeddings.sql", ".github/workflows/agent-py.yml"]
+    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", "migrations/0004_job_embeddings.sql", "eval/agent/**", ".github/workflows/agent-py.yml"]
   push:
     branches: [main]
-    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", "migrations/0004_job_embeddings.sql", ".github/workflows/agent-py.yml"]
+    paths: ["services/agent-py/**", "migrations/0001_jobs.sql", "migrations/0004_job_embeddings.sql", "eval/agent/**", ".github/workflows/agent-py.yml"]
 jobs:
   test:
     runs-on: ubuntu-latest
