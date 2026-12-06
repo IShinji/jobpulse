@@ -23,6 +23,7 @@ import torch
 from jobpulse_ml.ctr import char_ngrams, evaluate_grouped, jaccard
 from jobpulse_ml.data import click_stats, group_split, read_jobs, title_group
 from jobpulse_ml.metrics import mrr, ndcg_at_k, recall_at_k
+from jobpulse_ml.stats import group_bootstrap_auc
 from jobpulse_ml.twotower import TwoTower, set_seed, train_contrastive
 
 MODEL = "intfloat/multilingual-e5-small"
@@ -192,7 +193,10 @@ def main() -> None:
                 "seed": a.seed,
             }
         )
-        res["ctr"] = evaluate_grouped(x, y, g, n_splits=5, seed=a.seed)
+        oof: dict = {}
+        res["ctr"] = evaluate_grouped(x, y, g, n_splits=5, seed=a.seed, oof_out=oof)
+        # 按方向组 bootstrap 的 AUC 区间（反映「换一批方向」的不确定性，种子间只差模型初始化）
+        res["ctr_boot"] = {m: group_bootstrap_auc(y, v, g, seed=a.seed) for m, v in oof.items()}
         res["ctr_data"] = {"rows": len(y), "positives": int(y.sum()), "groups": int(len(set(gs)))}
         for m, v in res["ctr"].items():
             mlflow.log_metrics({f"{m}_auc": v["auc"], f"{m}_logloss": v["logloss"]})
