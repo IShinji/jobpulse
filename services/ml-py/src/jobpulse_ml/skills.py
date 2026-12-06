@@ -6,7 +6,7 @@ import re
 
 # 规范名 -> 别名（小写）。别名含非字母字符时按原样匹配，否则按词边界匹配。
 SKILLS: dict[str, list[str]] = {
-    "go": ["go", "golang"],
+    "go": ["golang"],
     "python": ["python"],
     "java": ["java"],
     "javascript": ["javascript", "js"],
@@ -54,5 +54,12 @@ _PATS = {
 }
 
 
+# "go" 是常见英文词：只认大小写为 "Go" 的写法，且排除 go-to-market / go to market。
+_GO = re.compile(r"(?<![A-Za-z0-9])Go(?![A-Za-z0-9+#]|[- ]to\b)")
+
+
 def extract_skills(text: str) -> list[str]:
-    return sorted(c for c, rx in _PATS.items() if rx.search(text))
+    found = {c for c, rx in _PATS.items() if rx.search(text)}
+    if _GO.search(text):
+        found.add("go")
+    return sorted(found)

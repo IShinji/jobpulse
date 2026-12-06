@@ -53,3 +53,9 @@ def test_non_engineering_gate_and_team_suffix():
     assert classify("Research Intern - AI Software Systems") == "research"
     assert classify("用户产品数据分析实习生 - TikTok Shop") == "data"
     assert classify("AI全栈开发实习生-抖音直播") == "frontend"
+
+
+def test_go_false_positives():
+    assert "go" not in extract_skills("drive go-to-market execution, go to market contracts")
+    assert "go" not in extract_skills("TikTok GO is a local services app")
+    assert "go" in extract_skills("熟悉C++/Go/Java")

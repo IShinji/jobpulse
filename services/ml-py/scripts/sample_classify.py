@@ -1,6 +1,6 @@
 """从备份抽样评估集：按 source 分层随机抽 N 条，输出 key/title/category/规则标签（JSONL）。
 
-用法：uv run python scripts/sample_classify.py <jobs.db> <out.jsonl> [N]
+用法：uv run python scripts/sample_classify.py <jobs.db> <out.jsonl> [N] [seed] [排除的 gold.json]
 输出含 JD 文本，只放仓库外（scratchpad），不进仓库。
 """
 
@@ -14,10 +14,13 @@ from jobpulse_ml.data import read_jobs
 
 db, out = sys.argv[1], sys.argv[2]
 n = int(sys.argv[3]) if len(sys.argv) > 3 else 180
+seed = int(sys.argv[4]) if len(sys.argv) > 4 else 12
+exclude = set(json.load(open(sys.argv[5]))) if len(sys.argv) > 5 else set()
 by_src = defaultdict(list)
 for j in read_jobs(db):
-    by_src[j["source"]].append(j)
-rng = random.Random(12)
+    if j["key"] not in exclude:
+        by_src[j["source"]].append(j)
+rng = random.Random(seed)
 total = sum(len(v) for v in by_src.values())
 picked = []
 for src in sorted(by_src):
