@@ -1,16 +1,34 @@
-"""以 MCP server（官方 mcp Python SDK）暴露工具。DSN 读 JOBPULSE_PG_DSN。"""
+"""以 MCP server（官方 mcp Python SDK）暴露工具。DSN 读 JOBPULSE_PG_DSN。
+
+检索模式读 JOBPULSE_SEARCH_MODE（keyword 默认 / vector / hybrid），
+非 keyword 时编码器由 JOBPULSE_EMBED_MODEL 决定（见 retrieval.embedder_from_env）。
+"""
 
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from mcp.server import MCPServer
 
+from . import retrieval
 from . import tools as T
 
+SEARCH_MODES = ("keyword", "vector", "hybrid")
 
-def build_server(get_conn: Callable[[], object]) -> MCPServer:
+
+def search_config(env: Mapping[str, str] | None = None, loader=retrieval.E5Embedder):
+    """返回 (mode, embedder)；keyword 不加载模型。"""
+    env = os.environ if env is None else env
+    mode = (env.get("JOBPULSE_SEARCH_MODE") or "keyword").strip()
+    if mode not in SEARCH_MODES:
+        raise ValueError(f"JOBPULSE_SEARCH_MODE={mode!r} 只能是 {SEARCH_MODES}")
+    if mode == "keyword":
+        return mode, None
+    return mode, retrieval.embedder_from_env(env, loader=loader)
+
+
+def build_server(get_conn: Callable[[], object], mode: str = "keyword", embedder=None) -> MCPServer:
     mcp = MCPServer("jobpulse-agent")
 
     @mcp.tool()
@@ -18,7 +36,9 @@ def build_server(get_conn: Callable[[], object]) -> MCPServer:
         query: str, source: str | None = None, city: str | None = None, limit: int = 10
     ) -> list[dict]:
         """按关键词检索在线岗位，返回 key/标题/城市/url。"""
-        return T.search_jobs(get_conn(), query, source=source, city=city, limit=limit)
+        return T.search_jobs(
+            get_conn(), query, source=source, city=city, limit=limit, mode=mode, embedder=embedder
+        )
 
     @mcp.tool()
     def read_jd(key: str) -> dict:
@@ -37,7 +57,8 @@ def main() -> None:
     import psycopg
 
     conn = psycopg.connect(os.environ["JOBPULSE_PG_DSN"], autocommit=True)
-    build_server(lambda: conn).run()  # stdio
+    mode, emb = search_config()
+    build_server(lambda: conn, mode=mode, embedder=emb).run()  # stdio
 
 
 if __name__ == "__main__":

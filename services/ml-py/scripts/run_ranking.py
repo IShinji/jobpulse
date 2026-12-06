@@ -61,6 +61,7 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--max-length", type=int, default=256)
     ap.add_argument("--out", default="results/ranking.json")
+    ap.add_argument("--save-model", help="微调编码器存到该目录（HF 格式，不入库）")
     a = ap.parse_args()
 
     # 按 Issue 要求用本地 file 存储（新版 MLflow 默认拒绝，需显式允许）
@@ -153,6 +154,8 @@ def main() -> None:
             | {f"B_{k.replace('@', '_at_')}": v for k, v in res["ft_b"].items()}
         )
         mlflow.log_metric("train_seconds", res["train"]["seconds"])
+        if a.save_model:
+            tt.to("cpu").save(a.save_model)
     res["per_query_a"] = [
         {
             "id": qs[i]["id"],

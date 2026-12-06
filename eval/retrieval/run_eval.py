@@ -57,7 +57,7 @@ def main() -> int:
     n_jobs = importer.load(rows, args.dsn)
 
     queries = json.loads(args.queries.read_text())["queries"]
-    emb = retrieval.E5Embedder(args.model)
+    emb = retrieval.embedder_from_env({retrieval.EMBED_MODEL_ENV: args.model})  # 本地目录也可
     with psycopg.connect(args.dsn, autocommit=True) as conn:
         conn.execute((ROOT / "migrations" / "0004_job_embeddings.sql").read_text())
         t0 = time.perf_counter()
@@ -85,7 +85,7 @@ def main() -> int:
     result = {
         "source": args.source,
         "backup": args.backup.name,
-        "model": args.model,
+        "model": emb.name,
         "n_jobs": n_jobs,
         "n_embedded": n_vec,
         "index_seconds": round(index_s, 1),

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import torch
 from transformers import BertConfig, BertModel
 
@@ -54,3 +56,19 @@ def test_training_reduces_loss():
     pairs = [(f"q{i}{chr(65 + i)}", f"doc {chr(65 + i)} {i}", i) for i in range(8)]
     hist = train_contrastive(tt, pairs, epochs=15, batch_size=8, lr=1e-2, seed=0, device="cpu")
     assert hist[-1] < hist[0]
+
+
+def test_save_roundtrip_for_agent(tmp_path):
+    """save() 产出 HF 目录（config.json + 权重 + 分词器），重新加载后向量不变，供 agent-py 加载。"""
+
+    class SavableTok(Tok):
+        def save_pretrained(self, d):
+            (Path(d) / "tokenizer_config.json").write_text("{}")
+
+    tt = TwoTower(_tiny(), SavableTok(), max_length=16)
+    out = tt.save(tmp_path / "ft")
+    assert (out / "config.json").is_file() and (out / "tokenizer_config.json").is_file()
+    tt2 = TwoTower(BertModel.from_pretrained(out), SavableTok(), max_length=16)
+    a = tt.encode(["golang backend"], "query")
+    b = tt2.encode(["golang backend"], "query")
+    assert torch.allclose(a, b, atol=1e-6)

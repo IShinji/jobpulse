@@ -16,6 +16,8 @@ M5 求职 Agent（Python 3.12，uv）。本阶段（Issue #4）：function calli
 |---|---|
 | `JOBPULSE_PG_DSN` | Postgres 连接串（例：`postgresql://jobpulse:jobpulse-dev@localhost:5432/jobpulse`） |
 | `JOBPULSE_AGENT_MODEL` | 模型 id，默认 `claude-sonnet-5-5` |
+| `JOBPULSE_SEARCH_MODE` | MCP `search_jobs` 的检索模式：`keyword`（默认，不加载模型）/ `vector` / `hybrid`；其他值启动即报错 |
+| `JOBPULSE_EMBED_MODEL` | 编码器：不设 = `intfloat/multilingual-e5-small`；HF 模型名原样用；以 `/`、`.`、`~` 开头 = 本地微调目录（缺目录或缺 `config.json` 直接报错，不回退基座） |
 | `ANTHROPIC_API_KEY` | 由 Anthropic SDK 自己读取；本仓库代码与测试都不读它 |
 
 ## 运行
@@ -35,7 +37,18 @@ JOBPULSE_PG_DSN=... uv run pytest -q   # 没设 DSN 时数据库相关用例 ski
 `tools.search_jobs(conn, query, mode=...)`：`keyword`（默认，行为不变）/ `vector` / `hybrid`（关键词与向量各取 max(5×limit, 50) 条候选，RRF k=60 融合）。
 vector / hybrid 需要传 `embedder`：`retrieval.E5Embedder()` 默认加载 `intfloat/multilingual-e5-small`（CPU，384 维），需 `uv sync --extra ml`；权重进 HuggingFace 缓存，不进仓库。
 向量存 `job_embeddings`（`migrations/0004_job_embeddings.sql`，需要 pgvector，compose 已改用 `pgvector/pgvector:pg16`），`retrieval.index_jobs()` 幂等，JD 变了按 md5 重算。
-MCP 工具目前仍只暴露关键词模式。评测见 `eval/RETRIEVAL.md`。
+MCP 的 `search_jobs` 默认仍是关键词；设 `JOBPULSE_SEARCH_MODE=vector|hybrid` 后按 `JOBPULSE_EMBED_MODEL` 加载编码器（`mcp_server.search_config`）。向量按模型名分开存，换编码器后要先对它跑一次 `retrieval.index_jobs()`，否则向量检索没有结果。评测见 `eval/RETRIEVAL.md`。
+
+### 接入 ml-py 微调编码器（Issue #11）
+```bash
+# 1. 产出微调编码器（HF 格式目录，不入库；放仓库外或已 gitignore 的目录）
+cd services/ml-py && uv sync --extra track
+HF_HUB_OFFLINE=1 uv run python scripts/run_ranking.py --backup /临时目录/jobs.db \
+  --queries ../../eval/retrieval/queries.json --seed 0 --save-model /临时目录/e5-ft-seed0
+# 2. agent 用它检索（入库的模型名为 local:e5-ft-seed0，不含本机路径）
+JOBPULSE_SEARCH_MODE=vector JOBPULSE_EMBED_MODEL=/临时目录/e5-ft-seed0 JOBPULSE_PG_DSN=... uv run jobpulse-agent-mcp
+```
+加载走 sentence-transformers：目录里没有它的配置时自动补 mean pooling，与 ml-py `TwoTower` 的池化一致。离线对比见 `eval/RETRIEVAL.md`「微调编码器」一节——目前没有收益，默认不切换。
 
 ## 未做（后续 Issue）
-重排、MCP 暴露向量模式、简历匹配、创建订阅（需用户确认）、eval harness、tracing、token 预算与限流。
+重排、简历匹配、创建订阅（需用户确认）、eval harness、tracing、token 预算与限流。
