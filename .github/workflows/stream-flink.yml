@@ -1,0 +1,22 @@
+name: stream-flink
+on:
+  pull_request:
+    paths: ["services/stream-flink/**", "contracts/proto/**", ".github/workflows/stream-flink.yml"]
+  push:
+    branches: [main]
+    paths: ["services/stream-flink/**", "contracts/proto/**", ".github/workflows/stream-flink.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/stream-flink
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      # 算子测试（KeyedOneInputStreamOperatorTestHarness）+ MiniCluster 端到端。
+      - run: ./gradlew --no-daemon build
