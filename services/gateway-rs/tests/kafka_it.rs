@@ -31,11 +31,13 @@ async fn writes_to_kafka() {
     c.subscribe(&[&topic]).unwrap();
     let mut got = std::collections::HashSet::new();
     while got.len() < 2 {
-        let m = tokio::time::timeout(Duration::from_secs(20), c.recv())
+        // localhost 先试 ::1 时会报一次临时的 transport 错误，跳过即可。
+        if let Ok(m) = tokio::time::timeout(Duration::from_secs(20), c.recv())
             .await
             .expect("超时")
-            .unwrap();
-        got.insert(String::from_utf8(m.key().unwrap().to_vec()).unwrap());
+        {
+            got.insert(String::from_utf8(m.key().unwrap().to_vec()).unwrap());
+        }
     }
     assert!(got.contains("acme:1") && got.contains("acme:2"));
 }
