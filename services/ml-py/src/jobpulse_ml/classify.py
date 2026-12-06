@@ -31,32 +31,43 @@ CATEGORIES = [
     "other",
 ]
 
-# 顺序即优先级：先匹配到的类目胜出。
+# 顺序即优先级：先匹配到的类目胜出。"other" 规则是非工程岗闸门（产品/运营/销售等）。
 _TITLE_RULES: list[tuple[str, str]] = [
-    ("research", r"research scientist|researcher|研究员|科学家|\bscientist\b"),
-    ("security", r"secur|安全|privacy|隐私|penetration|red team"),
+    (
+        "research",
+        r"research scientist|research intern|researcher|研究员|科学家(?!（)|\bscientist\b",
+    ),
+    (
+        "other",
+        r"产品经理|产品实习生|产品设计|运营|销售|\bbd\b|商务|招聘|猎聘|设计师|交互设计|pmo|财务"
+        r"|供应链|租赁|公共事务|解决方案|经营分析|战略|赋能|评测|manager|sales|marketing"
+        r"|account|operations(?! engineer)|technician|logistics|partnership|specialist"
+        r"|communications|solutions engineer|project intern|\blead\b|hardware|硬件",
+    ),
+    ("data", r"数据科学|数据分析|data scien|data analy"),
     ("qa", r"\bqa\b|quality assurance|\btest(ing)?\b|\bsdet\b|测试|质量"),
+    ("security", r"secur|安全|privacy|隐私|penetration|red team"),
     (
         "sre",
         r"site reliability|\bsre\b|devops|运维|infrastructure engineer|cloud engineer"
-        r"|network engineer|production engineer",
+        r"|network engineer|production engineer|datacenter operations|交付工程师|云迁移|aiops",
     ),
     (
         "ml",
-        r"machine learning|\bml\b|\bai\b|deep learning|算法|algorithm|recommend|推荐"
-        r"|computer vision|\bnlp\b|\bllm\b|perception",
+        r"machine learning|\bml\b|deep learning|算法|algorithm|recommend|推荐|大模型|aigc|多模态"
+        r"|computer vision|\bnlp\b|\bllm\b|perception|agentic|ai infra",
     ),
     (
         "data",
         r"data engineer|数据|data platform|data warehouse|analytics engineer|\bbi\b"
-        r"|data analyst|data scientist|big data|\betl\b",
+        r"|big data|\betl\b",
     ),
     ("client", r"\bios\b|android|mobile|移动|客户端|client|flutter|desktop|鸿蒙|harmony"),
-    ("frontend", r"front[- ]?end|前端|\bweb\b|\bui\b|react"),
+    ("frontend", r"front[- ]?end|前端|\bweb\b|\bui\b|react|全栈|full[- ]?stack"),
     (
         "backend",
         r"back[- ]?end|后端|服务端|server|distributed|分布式|\bapi\b|platform engineer"
-        r"|infrastructure|基础架构",
+        r"|infrastructure|基础架构|架构",
     ),
 ]
 
@@ -90,10 +101,20 @@ def _kw_count(text: str, kw: str) -> int:
     return text.count(kw)
 
 
+_TEAM_SPLIT = re.compile(r"\s+[-–—|]\s+|-(?=[^-]*$)")
+
+
+def _role_part(title: str) -> str:
+    """去掉团队后缀（' - 团队' 或中文标题末尾的 '-团队'），只留岗位本身。"""
+    return _TEAM_SPLIT.split(title, maxsplit=1)[0]
+
+
 def classify(title: str, body: str = "", min_hits: int = 2) -> str:
-    for cat, rx in _TITLE_RE:
-        if rx.search(title):
-            return cat
+    """先看岗位部分的标题，再看完整标题（含团队），最后用正文关键词计分兜底。"""
+    for part in (_role_part(title), title):
+        for cat, rx in _TITLE_RE:
+            if rx.search(part):
+                return cat
     low = body.lower()
     score = Counter({c: sum(_kw_count(low, k) for k in kws) for c, kws in _BODY_KW.items()})
     if not score:

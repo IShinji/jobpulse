@@ -39,3 +39,17 @@ def test_extract_skills_dict_and_rules():
 def test_macro_f1():
     assert macro_f1(["a", "b"], ["a", "b"]) == 1.0
     assert macro_f1(["a", "a"], ["a", "b"]) < 1.0
+
+
+def test_non_engineering_gate_and_team_suffix():
+    # 标题里有 AI/安全 等字样但岗位本身是产品/运营/销售 → other
+    assert classify("AI产品经理-抖音电商") == "other"
+    assert classify("Account Executive - Innovative Technical Sales (AI)") == "other"
+    assert classify("风控情报运营专家-TikTok Shop") == "other"
+    # 团队后缀里的「安全」不应盖过岗位本身
+    assert classify("大模型算法应用开发实习生 - TikTok内容安全平台") == "ml"
+    assert classify("测试开发实习生-国际化内容安全平台") == "qa"
+    assert classify("Datacenter Operations Engineer (DCO)") == "sre"
+    assert classify("Research Intern - AI Software Systems") == "research"
+    assert classify("用户产品数据分析实习生 - TikTok Shop") == "data"
+    assert classify("AI全栈开发实习生-抖音直播") == "frontend"
