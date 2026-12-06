@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -42,6 +43,14 @@ class TwoTower(torch.nn.Module):
         h = self.encoder(**b).last_hidden_state
         m = b["attention_mask"].unsqueeze(-1).to(h.dtype)
         return F.normalize((h * m).sum(1) / m.sum(1).clamp(min=1e-9), dim=-1)
+
+    def save(self, out) -> Path:
+        """存成 HF 目录（编码器 + 分词器），agent-py 用 JOBPULSE_EMBED_MODEL=<目录> 加载。"""
+        out = Path(out)
+        out.mkdir(parents=True, exist_ok=True)
+        self.encoder.save_pretrained(out)
+        self.tokenizer.save_pretrained(out)
+        return out
 
     @torch.no_grad()
     def encode(self, texts: Sequence[str], kind: str, batch_size: int = 64) -> torch.Tensor:

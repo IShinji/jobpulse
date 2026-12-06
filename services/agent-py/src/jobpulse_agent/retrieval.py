@@ -7,12 +7,15 @@ kind 为 "query" / "passage"，返回 L2 归一化向量。单测用假模型，
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterable, Sequence
+import os
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from pathlib import Path
 from typing import Any, Protocol
 
 from psycopg.rows import dict_row
 
 DEFAULT_MODEL = "intfloat/multilingual-e5-small"
+EMBED_MODEL_ENV = "JOBPULSE_EMBED_MODEL"
 RRF_K = 60
 
 
@@ -34,10 +37,18 @@ def job_text(title: str, description: str, requirement: str) -> str:
 class E5Embedder:
     """sentence-transformers 加载的本地 E5 模型（可选依赖组 ml）。权重进 HF 缓存，不进仓库。"""
 
-    def __init__(self, model: str = DEFAULT_MODEL, batch_size: int = 32, max_seq_length: int = 512):
+    def __init__(
+        self,
+        model: str = DEFAULT_MODEL,
+        name: str | None = None,
+        batch_size: int = 32,
+        max_seq_length: int = 512,
+    ):
         from sentence_transformers import SentenceTransformer  # 延迟导入：默认安装不需要 torch
 
-        self.name = model
+        # 本地目录（ml-py 微调产出的 HF 格式）没有 sentence-transformers 配置时，
+        # SentenceTransformer 自动补 mean pooling，与 ml-py TwoTower 的池化一致。
+        self.name = name or model
         self.batch_size = batch_size
         self._m = SentenceTransformer(model, device="cpu")
         self._m.max_seq_length = max_seq_length
@@ -50,6 +61,31 @@ class E5Embedder:
             show_progress_bar=False,
         )
         return [v.tolist() for v in vecs]
+
+
+def embedder_from_env(
+    env: Mapping[str, str] | None = None, loader: Callable[..., Embedder] = E5Embedder
+) -> Embedder:
+    """JOBPULSE_EMBED_MODEL：不设 = 基座 E5；HF 模型名原样传；以 / . ~ 开头视为本地微调目录。
+
+    本地目录缺失或不是 HF 模型目录时直接报错，不静默回退到基座（否则会把两种向量混在一起比较）。
+    入库的 model 名用 local:<目录名>，不带本机绝对路径。
+    """
+    env = os.environ if env is None else env
+    spec = (env.get(EMBED_MODEL_ENV) or "").strip()
+    if not spec:
+        return loader(DEFAULT_MODEL, None)
+    if not spec.startswith(("/", ".", "~")):
+        return loader(spec, None)
+    p = Path(spec).expanduser()
+    if not p.is_dir():
+        raise FileNotFoundError(
+            f"{EMBED_MODEL_ENV}={spec} 目录不存在；用 services/ml-py/scripts/run_ranking.py"
+            " --save-model 产出微调编码器"
+        )
+    if not (p / "config.json").is_file():
+        raise FileNotFoundError(f"{EMBED_MODEL_ENV}={spec} 缺 config.json，不是 HF 模型目录")
+    return loader(str(p.resolve()), f"local:{p.name}")
 
 
 def _vec_literal(v: Sequence[float]) -> str:
