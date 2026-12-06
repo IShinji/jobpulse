@@ -1,6 +1,7 @@
-# 项目组合规划：3 个主力项目覆盖全部方向
+# 项目组合规划：2 个固定项目 + 1 个轮换位
 
-> 约束：一份简历最多写 3 个项目。投什么岗位就调整**每个项目内 bullet 的顺序和措辞**，**不换项目**。
+> 约束：一份简历最多写 3 个项目。A、B 固定不换，只调 bullet；第 3 个位置按岗位从 C / D / E 里选一个。
+> 原因：3 个完全固定的项目覆盖不了音视频和网络协议岗（见第 2 节末尾的核对）。
 > 所以要把精力集中到 3 个主力项目上，其他项目的亮点**并入**这 3 个，或放进技能 / 开源一行。
 > 依据：2026-12-05 对本地仓库的只读盘点（git 作者、提交数、README、测试、CI）。不标时间，按优先级排。
 
@@ -26,6 +27,15 @@
   - 检索升级：加 reranker、扩到万级语料、对比几个 embedding 模型。⚠️ 原型的现有结论是混合检索**不明显优于纯向量**（hit@5 都是 0.732，MRR 0.668 vs 0.647），只能用新数据说提升。
   - 模型路由的成本与质量统计；tracing。
 
+### D. Mira：原生媒体播放器（轮换位，正在开发）
+- Emby / Jellyfin 多端播放器：Rust 共享核心 + SwiftUI；播放用 AVPlayer + mpv（MPVKit 从源码重建 LGPL 版），tvOS 刷新率与 HDR 匹配，离线下载（断点续传、本地索引、离线进度）。
+- **覆盖**：音视频 / 媒体、iOS / tvOS / macOS 客户端、Rust。
+- **要补的**：首帧时间、卡顿率、内存等播放指标，以及测量它们的自动化方法；Android 端。
+
+### E. Thermoptic：Xray-core 的 Rust 重写（轮换位）
+- **覆盖**：网络协议、TCP/IP、加密、Rust 系统、互通测试。
+- **要补的**：parity 覆盖率数字、Go vs Rust 基准、协议 fuzz。
+
 ## 2. 方向 × 项目覆盖矩阵（投递时的写法）
 
 “首位”= 简历上第一个项目、bullet 最多；其余两个保留，bullet 换成和该方向相关的。
@@ -44,9 +54,23 @@
 | 全栈 / 前端 | B | A：React 看板、流式 Agent UI；C：GUI | 百度 / 有道前端 |
 | Rust / 系统 | B 或 C | A：Rust 采集器与网关 | — |
 | C++ | A：SimHash / 向量检索内核 + 基准 | B、C 精简 | 百度 C++ 组件 |
-| 音视频 / 媒体 | A 或 B（主要靠经历） | — | **百度播放器（MSE、flv.js）是主证据** |
+| 音视频 / 媒体 | D：mpv / AVPlayer、HDR、离线下载 | A：媒体相关的数据管道；B：客户端 | 百度播放器（MSE、flv.js） |
 
-**唯一的替补规则**：网络协议、代理、底层网络类岗位（比如 Live Streaming 要求的 TCP/IP、NAT），用 **Thermoptic**（Xray-core 的 Rust 重写，532 次提交，interop 测试）替换 C。其他情况不换。
+**第 3 位怎么选**：AI Agent / LLM / 测试 / 默认 → C（Nerv）；音视频 / 客户端 → D（Mira）；网络协议 / 代理 / Live Streaming 的 TCP/IP、NAT → E（Thermoptic）。
+
+**语言覆盖**（每种语言都落在 A 或 B 里，不依赖轮换位）：
+
+| 语言 | JD 占比 | 落在哪 |
+|---|---|---|
+| Python | 67% | A：Agent（M5）、PyTorch 推荐（M4）、PySpark（M3） |
+| C++ | 57% | A：SimHash / 向量检索内核（M6） |
+| Go | 50% | A：分布式采集（M1） |
+| Java | 40% | A：Spring Boot 订阅服务（M2） |
+| TypeScript | 11% | A：前端；B：Web、管理后台、扩展 |
+| Rust | 7% | A：生产采集器、网关；B：后端；C、D、E 也是 Rust |
+| Swift / Kotlin | 2% | B：iOS / Android；D：Apple 各端 |
+
+**覆盖核对**（对照之前统计的“能投”类别）：后端、SRE、数据、前端全栈、ML、安全、测试、客户端都由 A + B 覆盖；AI Agent 靠 C 加强（A 也有基础版）；音视频只有 D 能撑；网络协议只有 E 能撑。
 
 ## 3. 其他项目怎么处理
 
@@ -54,9 +78,10 @@
 |---|---|
 | tt-job-watch | 并入 A |
 | nerv-retrieval-proto | 并入 C |
-| Thermoptic | 替补（网络 / 协议岗）；平时不投入额外开发 |
+| Thermoptic | 轮换位 E（网络 / 协议岗） |
+| Mira | 轮换位 D（音视频 / 客户端），继续开发 |
 | parameter-golf MPS 移植、PyTorch addbmm PR、cargo-chef / rspack PR | 合成简历里的一行“Open Source”，不占项目位；PyTorch PR 值得提交 |
-| tg-spider、jav、miaomiaowu-rs、RustPanel、Mira、lifeos、SuperSpider、SuperAccounting、libaspace | 不再上简历、不再为求职做扩展；面试被问到“还做过什么”时口头补充 |
+| tg-spider、jav、miaomiaowu-rs、RustPanel、lifeos、SuperSpider、SuperAccounting、libaspace | 不再上简历、不再为求职做扩展；面试被问到“还做过什么”时口头补充 |
 | rust-reality、Lite、komari-agent-rs、mobileserver、ImpulseMVP、deepseek-harness、Quantitative | git 里没有或几乎没有本人提交，不写（如果 jacek 是你的账号，告诉我再议） |
 
 ## 4. 优先级
