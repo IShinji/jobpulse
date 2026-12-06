@@ -17,3 +17,4 @@ jobs:
           format: false
           breaking: false
           push: false
+          pr_comment: false
