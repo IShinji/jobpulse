@@ -37,6 +37,31 @@ describe("只读 API", () => {
     for (const c of db.mock.calls) expect(c[0]).toMatch(/^SELECT/);
   });
 
+  it("趋势：方向与指标走参数，按周×技能汇总", async () => {
+    const db = vi.fn(async (sql: string, _params: unknown[]) =>
+      sql.includes("DISTINCT direction")
+        ? { rows: [{ direction: "backend" }, { direction: "ml" }] }
+        : { rows: [{ week: "2026-11-02", skill: "go", count: 3 }] });
+    const res = await handle(db, new URL("http://x/api/trends?direction=backend'--&metric=new"));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ metric: "new", directions: ["backend", "ml"], points: [{ week: "2026-11-02", skill: "go", count: 3 }] });
+    const [sql, params] = db.mock.calls.find(([s]) => s.includes("skill_trends") && !s.includes("DISTINCT"))!;
+    expect(sql).toMatch(/^SELECT/);
+    expect(sql).toContain("new_jobs");
+    expect(sql).not.toContain("backend");
+    expect(params).toEqual(["backend'--"]);
+  });
+
+  it("趋势：默认在线数、不过滤方向；未知 metric 回落为 active", async () => {
+    const db = fakeDb([]);
+    const res = await handle(db, new URL("http://x/api/trends?metric=drop"));
+    const call = db.mock.calls.find(([s]) => !s.includes("DISTINCT"))!;
+    expect(call[0]).toContain("active_jobs");
+    expect(call[0]).not.toContain("WHERE");
+    expect(call[1]).toEqual([]);
+    expect((res.body as { metric: string }).metric).toBe("active");
+  });
+
   it("未知路径 404", async () => {
     expect((await handle(fakeDb(), new URL("http://x/api/nope"))).status).toBe(404);
   });

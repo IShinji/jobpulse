@@ -9,6 +9,7 @@ export async function handle(db: Db, url: URL): Promise<Res> {
   const p = url.pathname;
   if (p === "/api/stats") return stats(db);
   if (p === "/api/jobs") return search(db, url.searchParams);
+  if (p === "/api/trends") return trends(db, url.searchParams);
   const m = p.match(/^\/api\/jobs\/([^/]+)$/);
   if (m) return detail(db, decodeURIComponent(m[1]));
   return { status: 404, body: { error: "not found" } };
@@ -46,4 +47,21 @@ async function search(db: Db, q: URLSearchParams): Promise<Res> {
 async function detail(db: Db, key: string): Promise<Res> {
   const r = await db(`SELECT ${LIST_COLS}, code, state, country, recruit_type, description, requirement, url, first_seen_at, last_seen_at FROM jobs WHERE key = $1`, [key]);
   return r.rows[0] ? { status: 200, body: r.rows[0] } : { status: 404, body: { error: "not found" } };
+}
+
+// 技能趋势（Spark 批写入 skill_trends）：周 × 技能，方向可选过滤。列名来自白名单，不拼用户输入。
+const METRIC_COL = { active: "active_jobs", new: "new_jobs" } as const;
+
+async function trends(db: Db, q: URLSearchParams): Promise<Res> {
+  const m = q.get("metric");
+  const metric: keyof typeof METRIC_COL = m === "new" ? "new" : "active";
+  const params: unknown[] = [];
+  const dir = q.get("direction")?.trim();
+  if (dir) params.push(dir);
+  const sql = `SELECT week::text AS week, skill, sum(${METRIC_COL[metric]})::int AS count FROM skill_trends${dir ? " WHERE direction = $1" : ""} GROUP BY week, skill ORDER BY week, skill`;
+  const [pts, dirs] = await Promise.all([
+    db(sql, params),
+    db("SELECT DISTINCT direction FROM skill_trends ORDER BY direction", []),
+  ]);
+  return { status: 200, body: { metric, directions: dirs.rows.map((r) => r.direction), points: pts.rows } };
 }

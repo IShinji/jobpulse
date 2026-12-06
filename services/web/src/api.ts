@@ -13,3 +13,10 @@ export const fetchJobs = (f: Record<string, string>) => {
   return get<{ items: JobSummary[] }>(`/api/jobs?${p}`);
 };
 export const fetchJob = (key: string) => get<JobDetail>(`/api/jobs/${encodeURIComponent(key)}`);
+export type TrendPoint = { week: string; skill: string; count: number };
+export type Trends = { metric: "active" | "new"; directions: string[]; points: TrendPoint[] };
+export const fetchTrends = (metric: string, direction: string) => {
+  const p = new URLSearchParams({ metric });
+  if (direction) p.set("direction", direction);
+  return get<Trends>(`/api/trends?${p}`);
+};
