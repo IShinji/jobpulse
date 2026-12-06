@@ -12,7 +12,7 @@
 
 ## 分支与合并
 - 分支 `issue-<N>-<简称>`，一个 Issue 一个 PR，PR 正文独立成行写 `Closes #<N>`（数字后面不加括号或说明）。
-- squash 合并时，合并提交信息里也要有这一行；**合并后核对 Issue 是否已关闭**，没关就手工关闭并在评论里写明收口 PR。只完成一部分时用 `Refs #<N>`，在 Issue 里评论剩余项，保持 open。
+- squash 合并时，合并提交信息里也要有这一行；**合并后核对 Issue 是否已关闭**；没自动关闭时不要手动关，在 Issue 里评论收口 PR 并告诉用户。只完成一部分时用 `Refs #<N>`，在 Issue 里评论剩余项，保持 open。
 - `git add <文件名>`，禁止 `git add -A` / `git add .` / `git commit -a`。提交信息用中文，例如「feat: …」「fix: …」「docs: …」。
 
 ## 自动循环（Progress Loop）
