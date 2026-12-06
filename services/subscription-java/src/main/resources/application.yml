@@ -1,0 +1,53 @@
+server:
+  port: ${PORT:3531}
+
+spring:
+  application:
+    name: subscription-java
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:15432/jobpulse}
+    username: ${PG_USER:jobpulse}
+    password: ${PG_PASSWORD:jobpulse-dev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:19092}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      properties:
+        enable.idempotence: true
+    listener:
+      ack-mode: record
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+jobpulse:
+  # 仓库根 migrations/ 的路径；为空则不建表（生产可由外部迁移负责）。
+  migrations: ${MIGRATIONS_DIR:}
+  consumer-group: ${CONSUMER_GROUP:subscription-java}
+  jwt:
+    # 仅供本地开发；部署时必须用 JWT_SECRET 覆盖。
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    ttl-minutes: ${JWT_TTL_MINUTES:60}
+  topics:
+    job-changed: ${EVENTS_TOPIC:jobpulse.job_changed}
+    notifications: ${NOTIFICATIONS_TOPIC:jobpulse.notifications}
+  retry:
+    attempts: ${RETRY_ATTEMPTS:3}
+    backoff-ms: ${RETRY_BACKOFF_MS:1000}
+  outbox:
+    poll-ms: ${OUTBOX_POLL_MS:500}
+    batch-size: ${OUTBOX_BATCH:100}
