@@ -13,9 +13,11 @@ dependencies = [
 [project.optional-dependencies]
 # 只有实验脚本需要 MLflow；单测与 CI 不装。
 track = ["mlflow>=2.16"]
+# Issue #15 基准脚本：ONNX 导出与量化（单测在 dev 组里也装）
+onnx = ["onnx>=1.16", "onnxruntime>=1.19", "psutil>=5.9"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "onnx>=1.16", "onnxruntime>=1.19"]
 
 # Linux（CI）上用 CPU 版 torch，避免拉 CUDA 轮子；macOS arm64 走 PyPI（含 MPS）。
 [tool.uv.sources]
