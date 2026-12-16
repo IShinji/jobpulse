@@ -1,0 +1,9 @@
+# 独立起 gateway-go（SINK=null，不依赖 Kafka）：docker compose -f services/gateway-go/compose.yaml up --build
+# 接 Kafka 时把 SINK 改为 kafka 并设置 KAFKA_BROKERS。
+services:
+  gateway-go:
+    build: .
+    environment:
+      SINK: "null"
+      SINK_TIMEOUT_MS: "5000"
+    ports: ["127.0.0.1:8080:8080"]

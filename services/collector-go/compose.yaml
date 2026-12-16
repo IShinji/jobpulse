@@ -1,0 +1,8 @@
+# 独立起 collector worker：基础设施（Kafka/Postgres/Redis）用 deploy/compose 的 `make up`，这里只起 worker。
+# docker compose -f services/collector-go/compose.yaml up --build
+services:
+  worker:
+    build: .
+    network_mode: host
+    environment:
+      KAFKA_BROKERS: "localhost:19092"
