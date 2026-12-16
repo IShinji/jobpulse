@@ -30,6 +30,8 @@ dependencies {
     implementation("com.baomidou:mybatis-plus-spring-boot3-starter:3.5.19")
     implementation("com.baomidou:mybatis-plus-jsqlparser:3.5.19")
     runtimeOnly("org.postgresql:postgresql")
+    // SQL Server 驱动（profile=mssql 才连）；13.6.3.jre11 = Maven Central 最新非 preview 版，2026-12-15 查询
+    implementation("com.microsoft.sqlserver:mssql-jdbc:13.6.3.jre11")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
@@ -38,6 +40,7 @@ dependencies {
     testImplementation("org.testcontainers:junit-jupiter")
     testImplementation("org.testcontainers:postgresql")
     testImplementation("org.testcontainers:kafka")
+    testImplementation("org.testcontainers:mssqlserver") // 版本由 Spring Boot BOM 管理（1.21.4）
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
