@@ -5,7 +5,7 @@ import pytest
 
 pytest.importorskip("onnxruntime")
 
-_tt = importlib.import_module("test_twotower")
+_tt = importlib.import_module("tests.test_twotower")
 _oi = importlib.import_module("jobpulse_ml.onnx_infer")
 Tok = _tt.Tok
 _tiny = _tt._tiny

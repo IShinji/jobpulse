@@ -12,7 +12,9 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
+import platform
 import re
 import resource
 import statistics
@@ -22,6 +24,19 @@ import time
 from pathlib import Path
 
 import numpy as np
+import torch
+from transformers import AutoModel, AutoTokenizer
+
+from jobpulse_ml.data import read_jobs
+from jobpulse_ml.metrics import mrr, ndcg_at_k, recall_at_k
+from jobpulse_ml.onnx_infer import (
+    OrtEncoder,
+    cosine_agreement,
+    export_encoder,
+    latency_stats,
+    quantize_int8,
+)
+from jobpulse_ml.twotower import TwoTower
 
 MODEL = "intfloat/multilingual-e5-small"
 CONFIGS = ("torch_fp32", "ort_fp32", "ort_int8")
@@ -33,19 +48,10 @@ def body(j: dict) -> str:
 
 
 def load_encoder(cfg: str, workdir: Path, max_length: int):
-    from transformers import AutoTokenizer
-
     tok = AutoTokenizer.from_pretrained(MODEL)
     if cfg == "torch_fp32":
-        import torch
-        from transformers import AutoModel
-
-        from jobpulse_ml.twotower import TwoTower
-
         tt = TwoTower(AutoModel.from_pretrained(MODEL), tok, max_length).eval()
         return lambda xs, kind, bs=64: tt.encode(list(xs), kind, bs).numpy(), torch
-    from jobpulse_ml.onnx_infer import OrtEncoder
-
     f = workdir / ("e5.onnx" if cfg == "ort_fp32" else "e5.int8.onnx")
     enc = OrtEncoder(f, tok, max_length)
     return lambda xs, kind, bs=64: enc.encode(list(xs), kind, bs), None
@@ -53,9 +59,7 @@ def load_encoder(cfg: str, workdir: Path, max_length: int):
 
 def child(a) -> None:
     """单个配置：单条查询延迟、批量 passage 延迟与吞吐、峰值 RSS。"""
-    from jobpulse_ml.onnx_infer import latency_stats
-
-    data = json.load(open(a.texts))
+    data = json.loads(Path(a.texts).read_text())
     enc, _ = load_encoder(a.child, Path(a.workdir), a.max_length)
     rss_loaded = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     qs, ps = data["queries"], data["passages"]
@@ -90,8 +94,6 @@ def child(a) -> None:
 
 
 def rank(qv, dv, keys, queries):
-    from jobpulse_ml.metrics import mrr, ndcg_at_k, recall_at_k
-
     order = np.argsort(-(qv @ dv.T), axis=1)[:, :100]
     per = []
     for (_, rel), o in zip(queries, order, strict=True):
@@ -120,16 +122,10 @@ def main() -> None:
     a = ap.parse_args()
     wd = Path(a.workdir)
     if a.child:
-        return child(a)
+        child(a)
+        return
 
-    import platform
-
-    import onnxruntime
-    import torch
-    from transformers import AutoModel
-
-    from jobpulse_ml.data import read_jobs
-    from jobpulse_ml.onnx_infer import cosine_agreement, export_encoder, quantize_int8
+    onnxruntime = importlib.import_module("onnxruntime")  # 可选依赖（extra onnx）
 
     wd.mkdir(parents=True, exist_ok=True)
     export_encoder(AutoModel.from_pretrained(MODEL), wd / "e5.onnx")
@@ -146,9 +142,12 @@ def main() -> None:
     jobs = [j for j in read_jobs(a.backup, source=a.source) if body(j)]
     docs = [j["title"] + "\n" + body(j) for j in jobs]
     keys = [j["key"] for j in jobs]
-    qs = json.load(open(a.queries))["queries"]
+    qs = json.loads(Path(a.queries).read_text())["queries"]
     queries = [
-        (q["query"], {j["key"] for j in jobs if re.search(q["relevant_title"], j["title"], re.I)})
+        (
+            q["query"],
+            {j["key"] for j in jobs if re.search(q["relevant_title"], j["title"], re.IGNORECASE)},
+        )
         for q in qs
     ]
     # 延迟用的文本：单条 = 30 条查询 + 岗位标题（短文本）；批量 = 固定前 N 篇 JD（截到 max_length）
@@ -169,9 +168,10 @@ def main() -> None:
     def med(c, *ks):
         vals = []
         for x in runs[c]:
+            v = x
             for k in ks:
-                x = x[k]
-            vals.append(x)
+                v = v[k]
+            vals.append(v)
         return statistics.median(vals)
 
     perf = {
@@ -216,7 +216,10 @@ def main() -> None:
     res = {
         "machine": {
             "cpu": subprocess.run(
-                ["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True
+                ["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"],
+                capture_output=True,
+                text=True,
+                check=False,
             ).stdout.strip(),
             "platform": platform.platform(),
             "torch": torch.__version__,
@@ -239,13 +242,15 @@ def main() -> None:
         "quality": quality,
     }
     res["machine"]["uptime_after"] = subprocess.run(
-        ["uptime"], capture_output=True, text=True
+        ["/usr/bin/uptime"], capture_output=True, text=True, check=False
     ).stdout.strip()
     Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1))
     print(json.dumps(perf, indent=1))
 
 
-a_uptime = subprocess.run(["uptime"], capture_output=True, text=True).stdout.strip()
+a_uptime = subprocess.run(
+    ["/usr/bin/uptime"], capture_output=True, text=True, check=False
+).stdout.strip()
 
 if __name__ == "__main__":
     main()

@@ -10,6 +10,7 @@ MLflow 写到本目录 mlruns/（已 gitignore）；汇总写 results/ranking.js
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import math
 import os
@@ -19,12 +20,13 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from transformers import AutoModel, AutoTokenizer
 
-from jobpulse_ml.ctr import char_ngrams, evaluate_grouped, jaccard
+from jobpulse_ml.ctr import CVOptions, char_ngrams, evaluate_grouped, jaccard
 from jobpulse_ml.data import click_stats, group_split, read_jobs, title_group
 from jobpulse_ml.metrics import mrr, ndcg_at_k, recall_at_k
 from jobpulse_ml.stats import group_bootstrap_auc
-from jobpulse_ml.twotower import TwoTower, set_seed, train_contrastive
+from jobpulse_ml.twotower import TrainConfig, TwoTower, set_seed, train_contrastive
 
 MODEL = "intfloat/multilingual-e5-small"
 KS = (1, 5, 10, 20)
@@ -67,8 +69,7 @@ def main() -> None:
     # 按 Issue 要求用本地 file 存储（新版 MLflow 默认拒绝，需显式允许）
     os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
     os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
-    import mlflow
-    from transformers import AutoModel, AutoTokenizer
+    mlflow = importlib.import_module("mlflow")  # 可选依赖（extra track），先设环境变量再导入
 
     set_seed(a.seed)
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
@@ -87,12 +88,15 @@ def main() -> None:
         "groups": len(gid),
         "test_groups": len({title_group(j["title"]) for j in te}),
     }
-    qs = json.load(open(a.queries))["queries"]
+    qs = json.loads(Path(a.queries).read_text())["queries"]
 
     # 评测 A：30 条需求式查询 × 测试切分语料（标题+正文），相关 = 标题匹配正则
     docs_a = [(j["key"], j["title"] + "\n" + body(j)) for j in te]
     qa = [
-        (q["query"], {j["key"] for j in te if re.search(q["relevant_title"], j["title"], re.I)})
+        (
+            q["query"],
+            {j["key"] for j in te if re.search(q["relevant_title"], j["title"], re.IGNORECASE)},
+        )
         for q in qs
     ]
     keep_a = [i for i, (_, r) in enumerate(qa) if r]
@@ -139,11 +143,7 @@ def main() -> None:
         hist = train_contrastive(
             tt,
             pairs,
-            a.epochs,
-            a.batch_size,
-            a.lr,
-            seed=a.seed,
-            device=dev,
+            TrainConfig(epochs=a.epochs, batch_size=a.batch_size, lr=a.lr, seed=a.seed, device=dev),
             log=lambda s, v: mlflow.log_metric("loss", v, step=s) if s > 0 else None,
         )
         res["train"] = {"epoch_loss": hist, "seconds": round(time.time() - t0, 1), "device": dev}
@@ -184,7 +184,7 @@ def main() -> None:
                     float("intern" in j["recruit_type"].lower()),
                 ]
             )
-            ys.append(int(bool(re.search(q["relevant_title"], j["title"], re.I))))
+            ys.append(int(bool(re.search(q["relevant_title"], j["title"], re.IGNORECASE))))
             gs.append((int(q["id"][1:]) - 1) // 2)  # 同方向的中英两条同组，按方向切分
     x, y, g = np.array(xs), np.array(ys), np.array(gs)
     with mlflow.start_run(run_name="ctr-weak"):
@@ -197,10 +197,10 @@ def main() -> None:
             }
         )
         oof: dict = {}
-        res["ctr"] = evaluate_grouped(x, y, g, n_splits=5, seed=a.seed, oof_out=oof)
+        res["ctr"] = evaluate_grouped(x, y, g, CVOptions(n_splits=5, seed=a.seed), oof_out=oof)
         # 按方向组 bootstrap 的 AUC 区间（反映「换一批方向」的不确定性，种子间只差模型初始化）
         res["ctr_boot"] = {m: group_bootstrap_auc(y, v, g, seed=a.seed) for m, v in oof.items()}
-        res["ctr_data"] = {"rows": len(y), "positives": int(y.sum()), "groups": int(len(set(gs)))}
+        res["ctr_data"] = {"rows": len(y), "positives": int(y.sum()), "groups": len(set(gs))}
         for m, v in res["ctr"].items():
             mlflow.log_metrics({f"{m}_auc": v["auc"], f"{m}_logloss": v["logloss"]})
 

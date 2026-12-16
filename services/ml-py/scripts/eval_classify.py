@@ -7,6 +7,10 @@ gold.json 与 JD 文本留在仓库外；out.json 只含指标与错例标题。
 import json
 import sys
 from collections import Counter
+from pathlib import Path
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 
 from jobpulse_ml.classify import CATEGORIES, classify, macro_f1
 from jobpulse_ml.data import read_jobs
@@ -14,7 +18,7 @@ from jobpulse_ml.data import read_jobs
 
 def report(name, gold, pred, titles):
     labels = [c for c in CATEGORIES if c in set(gold) | set(pred)]
-    conf = {g: {p: 0 for p in labels} for g in labels}
+    conf = {g: dict.fromkeys(labels, 0) for g in labels}
     for g, p in zip(gold, pred, strict=True):
         conf[g][p] += 1
     acc = sum(g == p for g, p in zip(gold, pred, strict=True)) / len(gold)
@@ -37,7 +41,7 @@ def report(name, gold, pred, titles):
 
 def main():
     db, gold_p, out = sys.argv[1:4]
-    gold = json.load(open(gold_p))
+    gold = json.loads(Path(gold_p).read_text())
     jobs = list(read_jobs(db))
     ev = [j for j in jobs if j["key"] in gold]
     body = {j["key"]: j["description"] + "\n" + j["requirement"] for j in jobs}
@@ -45,9 +49,6 @@ def main():
     titles = [j["title"] for j in ev]
     res = [report("rules", g, [classify(j["title"], body[j["key"]]) for j in ev], titles)]
     if "--lr" in sys.argv:
-        from sklearn.feature_extraction.text import TfidfVectorizer
-        from sklearn.linear_model import LogisticRegression
-
         pool = [j for j in jobs if j["key"] not in gold]
         y = [classify(j["title"], body[j["key"]]) for j in pool]
         vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4), min_df=2)
@@ -58,7 +59,7 @@ def main():
         r["train_n"] = len(pool)
         r["train_label_dist"] = dict(Counter(y))
         res.append(r)
-    json.dump(res, open(out, "w"), ensure_ascii=False, indent=1)
+    Path(out).write_text(json.dumps(res, ensure_ascii=False, indent=1))
     for r in res:
         print(r["name"], r["n"], r["accuracy"], r["macro_f1"], r["macro_f1_excl_other"])
 

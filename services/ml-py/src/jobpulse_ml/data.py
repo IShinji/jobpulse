@@ -6,8 +6,11 @@ import json
 import random
 import re
 import sqlite3
-from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 def _open(db: Path | str) -> sqlite3.Connection:
@@ -19,7 +22,7 @@ def _join(ids: str, paras: dict[int, str]) -> str:
 
 
 def read_jobs(
-    db: Path | str, source: str | None = None, online_only: bool = True
+    db: Path | str, source: str | None = None, *, online_only: bool = True
 ) -> Iterator[dict]:
     con = _open(db)
     try:
