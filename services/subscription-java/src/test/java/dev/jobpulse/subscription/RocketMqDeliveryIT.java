@@ -34,12 +34,19 @@ import org.testcontainers.images.builder.Transferable;
 
 /**
  * profile=rocketmq：job_changed 仍走 Kafka 入站，通知 outbox → RocketMQ → 投递。
- * Broker 用固定宿主端口（3481）并把自己通告为 127.0.0.1:3481，客户端才能从宿主机连上。
+ * Broker 用固定宿主端口（3481-3489 里第一个空闲的）并把自己通告为 127.0.0.1:<端口>，客户端才能从宿主机连上。
  */
 @ActiveProfiles("rocketmq")
 class RocketMqDeliveryIT extends IntegrationTestBase {
     static final String IMAGE = "apache/rocketmq:5.5.0"; // 有 linux/arm64；5.5.1 镜像尚未发布（2026-12-15 查询）
-    static final int BROKER_PORT = 3481;
+    static final int BROKER_PORT = freePort(); // 固定端口会撞上上一轮尚未被回收的容器（实测 "port is already allocated"）
+
+    static int freePort() {
+        for (int p = 3481; p < 3490; p++) {
+            try (var ss = new java.net.ServerSocket(p)) { return p; } catch (java.io.IOException ignored) { }
+        }
+        throw new IllegalStateException("3481-3489 无空闲端口");
+    }
     static final Network NET = Network.newNetwork();
     static final GenericContainer<?> NAMESRV = new GenericContainer<>(IMAGE).withNetwork(NET).withNetworkAliases("namesrv")
             .withCommand("sh", "mqnamesrv").withExposedPorts(9876)
@@ -88,6 +95,13 @@ class RocketMqDeliveryIT extends IntegrationTestBase {
     @Autowired KafkaTemplate<String, byte[]> kafka;
     @Autowired JdbcTemplate jdbc;
     @Autowired OutboxPublisher publisher;
+    @Autowired dev.jobpulse.subscription.rocketmq.RocketMqDeliveryConsumer mqConsumer;
+
+    /** 应用侧消费者分到队列后才开始测（否则第一个用例会多等一轮 20 秒定时 rebalance）。 */
+    @org.junit.jupiter.api.BeforeEach
+    void waitAssigned() {
+        await().atMost(Duration.ofSeconds(60)).until(mqConsumer::assigned);
+    }
 
     static DefaultMQPushConsumer dltConsumer;
     static final List<Notification> DLT = new CopyOnWriteArrayList<>();
@@ -112,6 +126,7 @@ class RocketMqDeliveryIT extends IntegrationTestBase {
         // 这里等到真的分到队列（3 个队列）再开始发消息，否则首条 DLT 消息会多等约 23 秒（实测）。
         await().atMost(Duration.ofSeconds(60)).until(() -> dltConsumer.getDefaultMQPushConsumerImpl()
                 .getRebalanceImpl().getProcessQueueTable().size() >= 1);
+        await().atMost(Duration.ofSeconds(60)).until(() -> dltConsumer.getDefaultMQPushConsumerImpl().getRebalanceImpl().getProcessQueueTable().size() >= 3);
     }
 
     @AfterAll

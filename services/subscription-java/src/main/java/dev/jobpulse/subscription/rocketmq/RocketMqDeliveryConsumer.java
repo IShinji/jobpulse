@@ -64,6 +64,11 @@ public class RocketMqDeliveryConsumer {
         consumer.start();
     }
 
+    /** 是否已分到队列（新消费组的首次 rebalance 可能为空，要等定时 rebalance）；供就绪检查和测试使用。 */
+    public boolean assigned() {
+        return consumer != null && !consumer.getDefaultMQPushConsumerImpl().getRebalanceImpl().getProcessQueueTable().isEmpty();
+    }
+
     @PreDestroy
     void stop() {
         if (consumer != null) consumer.shutdown();
