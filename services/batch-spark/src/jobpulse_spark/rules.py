@@ -12,7 +12,6 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any
 
-
 ML_SRC = Path(
     os.environ.get("JOBPULSE_ML_SRC", Path(__file__).resolve().parents[3] / "ml-py" / "src")
 )
