@@ -26,6 +26,9 @@ dependencies {
     implementation("org.springframework.kafka:spring-kafka")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17")
     implementation("com.google.protobuf:protobuf-java:$protobufVersion")
+    // MyBatis-Plus 持久层（profile=mybatis 才启用，见 docs/mybatis-vs-jpa.md）；3.5.19 = Maven Central 最新稳定版，2026-11-30 发布
+    implementation("com.baomidou:mybatis-plus-spring-boot3-starter:3.5.19")
+    implementation("com.baomidou:mybatis-plus-jsqlparser:3.5.19")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
