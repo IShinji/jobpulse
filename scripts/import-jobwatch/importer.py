@@ -7,6 +7,7 @@
 用法：
     python importer.py <backup.db> --dsn postgresql://user:pass@localhost:15432/jobpulse
 """
+
 from __future__ import annotations
 
 import argparse
@@ -15,18 +16,38 @@ import sqlite3
 import sys
 import time
 from pathlib import Path
-from typing import Iterable, Iterator
+from typing import TYPE_CHECKING
+
+import psycopg
+from psycopg import sql
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
 
 MIGRATION = Path(__file__).resolve().parents[2] / "migrations" / "0001_jobs.sql"
 
 COLUMNS = (
-    "key", "source", "source_job_id", "code", "title", "cities", "state", "country",
-    "category", "recruit_type", "description", "requirement", "url",
-    "published_at", "first_seen_at", "last_seen_at", "online",
+    "key",
+    "source",
+    "source_job_id",
+    "code",
+    "title",
+    "cities",
+    "state",
+    "country",
+    "category",
+    "recruit_type",
+    "description",
+    "requirement",
+    "url",
+    "published_at",
+    "first_seen_at",
+    "last_seen_at",
+    "online",
 )
 
 
-class MissingParagraph(Exception):
+class MissingParagraphError(Exception):
     """desc_ids / req_ids 引用了 paras 中不存在的 ID。"""
 
 
@@ -37,13 +58,13 @@ def _open_readonly(db: Path) -> sqlite3.Connection:
 
 def _join(ids: str, paras: dict[int, str], key: str) -> str:
     out = []
-    for raw in ids.split(","):
-        raw = raw.strip()
+    for item in ids.split(","):
+        raw = item.strip()
         if not raw:
             continue
         pid = int(raw)
         if pid not in paras:
-            raise MissingParagraph(f"{key}: paras.id={pid} 不存在")
+            raise MissingParagraphError(f"{key}: paras.id={pid} 不存在")
         out.append(paras[pid])
     return "".join(out)
 
@@ -66,10 +87,30 @@ def read_backup(db: Path) -> Iterator[dict]:
         cur = con.execute(
             "SELECT key, source, id, code, title, city, state, country, category,"
             " recruit_type, description, requirement, url, first_seen, last_seen,"
-            " online, published_at, cities, desc_ids, req_ids FROM jobs ORDER BY key")
-        for (key, source, sid, code, title, city, state, country, category, rtype,
-             desc, req, url, first_seen, last_seen, online, published_at, cities,
-             desc_ids, req_ids) in cur:
+            " online, published_at, cities, desc_ids, req_ids FROM jobs ORDER BY key"
+        )
+        for (
+            key,
+            source,
+            sid,
+            code,
+            title,
+            city,
+            state,
+            country,
+            category,
+            rtype,
+            desc,
+            req,
+            url,
+            first_seen,
+            last_seen,
+            online,
+            published_at,
+            cities,
+            desc_ids,
+            req_ids,
+        ) in cur:
             yield {
                 "key": key,
                 "source": source or "",
@@ -95,9 +136,6 @@ def read_backup(db: Path) -> Iterator[dict]:
 
 def load(rows: Iterable[dict], dsn: str, schema: str = "public") -> int:
     """建表（幂等）后用 COPY 进临时表，再 upsert 进 jobs。返回写入条数。"""
-    import psycopg
-    from psycopg import sql
-
     with psycopg.connect(dsn) as con:
         con.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
         con.execute(MIGRATION.read_text())
@@ -111,11 +149,15 @@ def load(rows: Iterable[dict], dsn: str, schema: str = "public") -> int:
                     n += 1
             updates = sql.SQL(", ").join(
                 sql.SQL("{0} = EXCLUDED.{0}").format(sql.Identifier(c))
-                for c in COLUMNS if c != "key")
-            cur.execute(sql.SQL(
-                "INSERT INTO jobs ({cols}) SELECT {cols} FROM jobs_stage "
-                "ON CONFLICT (key) DO UPDATE SET {updates}, imported_at = now()"
-            ).format(cols=cols, updates=updates))
+                for c in COLUMNS
+                if c != "key"
+            )
+            cur.execute(
+                sql.SQL(
+                    "INSERT INTO jobs ({cols}) SELECT {cols} FROM jobs_stage "
+                    "ON CONFLICT (key) DO UPDATE SET {updates}, imported_at = now()"
+                ).format(cols=cols, updates=updates)
+            )
     return n
 
 
