@@ -54,10 +54,17 @@ def seed(conn, eval_dir: Path = EVAL_DIR) -> None:
             "INSERT INTO jobs (key, source, source_job_id, title, cities, description,"
             " requirement, url, online, last_seen_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s, now())",
             (
-                j["key"], j["source"], j["id"], j["title"], j["cities"],
-                j["description"], j["requirement"], j["url"], j["online"],
+                j["key"],
+                j["source"],
+                j["id"],
+                j["title"],
+                j["cities"],
+                j["description"],
+                j["requirement"],
+                j["url"],
+                j["online"],
             ),
-        )  # fmt: skip
+        )
 
 
 def fake_create_subscription(query: str, city: str | None = None) -> dict[str, Any]:
@@ -146,9 +153,17 @@ def run_task(conn, task: dict[str, Any]) -> TaskResult:
     if matched != expected:
         fails.append(f"工具调用 {matched}/{expected}")
     return TaskResult(
-        task["id"], task["category"], not fails, matched, expected,
-        res.steps, res.tokens_est, latency, res.stopped_reason, fails,
-    )  # fmt: skip
+        task["id"],
+        task["category"],
+        not fails,
+        matched,
+        expected,
+        res.steps,
+        res.tokens_est,
+        latency,
+        res.stopped_reason,
+        fails,
+    )
 
 
 def summarize(results: list[TaskResult]) -> dict[str, Any]:

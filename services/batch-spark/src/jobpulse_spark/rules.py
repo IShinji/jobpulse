@@ -8,20 +8,32 @@ from __future__ import annotations
 
 import os
 import sys
+from importlib import import_module
 from pathlib import Path
+from typing import Any
+
 
 ML_SRC = Path(
     os.environ.get("JOBPULSE_ML_SRC", Path(__file__).resolve().parents[3] / "ml-py" / "src")
 )
-if str(ML_SRC) not in sys.path:
-    sys.path.insert(0, str(ML_SRC))
-if str(ML_SRC) not in os.environ.get("PYTHONPATH", "").split(os.pathsep):
-    os.environ["PYTHONPATH"] = os.pathsep.join(
-        p for p in (str(ML_SRC), os.environ.get("PYTHONPATH", "")) if p
+
+
+def _load_ml() -> tuple[Any, Any]:
+    """把 ml-py/src 加进 sys.path 与 PYTHONPATH 后再导入，返回 (classify, extract_skills)。"""
+    ml_src = ML_SRC
+    if str(ml_src) not in sys.path:
+        sys.path.insert(0, str(ml_src))
+    if str(ml_src) not in os.environ.get("PYTHONPATH", "").split(os.pathsep):
+        os.environ["PYTHONPATH"] = os.pathsep.join(
+            p for p in (str(ml_src), os.environ.get("PYTHONPATH", "")) if p
+        )
+    return (
+        import_module("jobpulse_ml.classify").classify,
+        import_module("jobpulse_ml.skills").extract_skills,
     )
 
-from jobpulse_ml.classify import classify  # noqa: E402
-from jobpulse_ml.skills import extract_skills  # noqa: E402
+
+classify, extract_skills = _load_ml()
 
 __all__ = ["classify", "extract_skills", "tag"]
 

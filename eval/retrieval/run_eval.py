@@ -12,17 +12,17 @@ import argparse
 import json
 import re
 import sys
+from importlib import import_module
 import time
 from pathlib import Path
 
 import psycopg
+from jobpulse_agent import retrieval, tools
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "import-jobwatch"))
 
-import importer  # noqa: E402
-
-from jobpulse_agent import retrieval, tools  # noqa: E402
+importer = import_module("importer")
 
 MODES = ("keyword", "vector", "hybrid")
 KS = (1, 5, 10, 20)
@@ -45,14 +45,20 @@ def main() -> int:
     ap.add_argument("--dsn", required=True)
     ap.add_argument("--source", default="TikTok")
     ap.add_argument("--model", default=retrieval.DEFAULT_MODEL)
-    ap.add_argument("--queries", type=Path, default=Path(__file__).with_name("queries.json"))
-    ap.add_argument("--out", type=Path, default=Path(__file__).with_name("results.json"))
+    ap.add_argument(
+        "--queries", type=Path, default=Path(__file__).with_name("queries.json")
+    )
+    ap.add_argument(
+        "--out", type=Path, default=Path(__file__).with_name("results.json")
+    )
     args = ap.parse_args()
 
     with psycopg.connect(args.dsn, autocommit=True) as conn:
         conn.execute("DROP TABLE IF EXISTS job_embeddings, jobs CASCADE")
     rows = (
-        r for r in importer.read_backup(args.backup) if r["source"] == args.source and r["online"]
+        r
+        for r in importer.read_backup(args.backup)
+        if r["source"] == args.source and r["online"]
     )
     n_jobs = importer.load(rows, args.dsn)
 
@@ -63,15 +69,24 @@ def main() -> int:
         t0 = time.perf_counter()
         n_vec = retrieval.index_jobs(conn, emb)
         index_s = time.perf_counter() - t0
-        titles = dict(conn.execute("SELECT key, title FROM jobs WHERE online").fetchall())
+        titles = dict(
+            conn.execute("SELECT key, title FROM jobs WHERE online").fetchall()
+        )
 
         per_query, agg = [], {m: {} for m in MODES}
         for q in queries:
             pat = re.compile(q["relevant_title"], re.I)
             rel = {k for k, t in titles.items() if pat.search(t)}
-            row = {"id": q["id"], "lang": q["lang"], "query": q["query"], "n_rel": len(rel)}
+            row = {
+                "id": q["id"],
+                "lang": q["lang"],
+                "query": q["query"],
+                "n_rel": len(rel),
+            }
             for m in MODES:
-                hits = tools.search_jobs(conn, q["query"], limit=20, mode=m, embedder=emb)
+                hits = tools.search_jobs(
+                    conn, q["query"], limit=20, mode=m, embedder=emb
+                )
                 row[m] = metrics([h["key"] for h in hits], rel)
                 row[m]["n_hits"] = len(hits)
             per_query.append(row)
@@ -81,7 +96,9 @@ def main() -> int:
     }
     for name, rs in groups.items():
         for m in MODES:
-            agg[m][name] = {key: round(sum(r[m][key] for r in rs) / len(rs), 4) for key in rs[0][m]}
+            agg[m][name] = {
+                key: round(sum(r[m][key] for r in rs) / len(rs), 4) for key in rs[0][m]
+            }
     result = {
         "source": args.source,
         "backup": args.backup.name,
@@ -98,7 +115,9 @@ def main() -> int:
     for name in groups:
         print(f"\n[{name}] | mode | " + " | ".join(cols) + " |")
         for m in MODES:
-            print(f"| {m} | " + " | ".join(f"{agg[m][name][c]:.3f}" for c in cols) + " |")
+            print(
+                f"| {m} | " + " | ".join(f"{agg[m][name][c]:.3f}" for c in cols) + " |"
+            )
     print(f"\njobs={n_jobs} embedded={n_vec} index={index_s:.1f}s")
     return 0
 
