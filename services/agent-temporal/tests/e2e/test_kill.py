@@ -54,11 +54,18 @@ def procs() -> Iterator[list[BaseProcess]]:
 
 
 def spawn_worker(
-    procs: list[BaseProcess], work_dir: Path, *, hang_after_publish: bool = False
+    procs: list[BaseProcess],
+    work_dir: Path,
+    *,
+    hang_after_publish: bool = False,
+    hang_after_collect: bool = False,
+    dedup_collect: bool = False,
 ) -> BaseProcess:
     # spawn 出来的子进程继承当前环境变量；kill -9 杀的是真实 OS 进程。
     os.environ["E2E_DIR"] = str(work_dir)
     os.environ["E2E_HANG_AFTER_PUBLISH"] = "1" if hang_after_publish else "0"
+    os.environ["E2E_HANG_AFTER_COLLECT"] = "1" if hang_after_collect else "0"
+    os.environ["E2E_DEDUP_COLLECT"] = "1" if dedup_collect else "0"
     p = multiprocessing.get_context("spawn").Process(
         target=worker_proc.run, args=(f"localhost:{PORT}",)
     )
@@ -152,3 +159,34 @@ async def test_kill9_during_publish(
     assert res.status == "published"
     assert len(lines(work_dir / "collect.log")) == 1
     assert len(lines(work_dir / "publish.log")) == expected_effects
+
+
+@pytest.mark.parametrize(("dedup", "expected_effects"), [(False, 2), (True, 1)])
+async def test_kill9_during_collect(
+    server: WorkflowEnvironment,
+    work_dir: Path,
+    procs: list[BaseProcess],
+    *,
+    dedup: bool,
+    expected_effects: int,
+) -> None:
+    """collect 副作用已落盘、返回前 worker 被 kill -9；新 worker 重试。
+
+    collect 活动本身不带幂等键（activities.py），所以「有键」是下游（FileSource）按问题去重；
+    与 compare/test_langgraph_fi.py 同口径：无去重时副作用 2 次。
+    """
+    opts = Options(initial_backoff_ms=50, start_to_close_s=PUBLISH_TIMEOUT_S)
+    w1 = spawn_worker(procs, work_dir, hang_after_collect=True, dedup_collect=dedup)
+    h = await start(server.client, opts)
+    await until(lambda: len(lines(work_dir / "collect.log")) == 1, "collect 副作用已落盘")
+
+    os.kill(w1.pid or 0, signal.SIGKILL)
+    w1.join(timeout=10)
+    spawn_worker(procs, work_dir, dedup_collect=dedup)
+    await wait_step(h, "awaiting_approval")
+    await h.signal(ReportWorkflow.approve)
+    res: ReportResult = await h.result()
+
+    assert res.status == "published"
+    assert len(lines(work_dir / "collect.log")) == expected_effects
+    assert len(lines(work_dir / "publish.log")) == 1
