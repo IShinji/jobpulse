@@ -54,7 +54,14 @@ worker 拿到错误（重试耗尽或 4xx）时只记 warn，不使任务失败�
 ## 链路追踪
 OpenTelemetry Go（`go.opentelemetry.io/otel` v1.48.0，2026-12-15 `go get @latest` 取得）。客户端每次提交一个 `gateway.PostJobs` span，
 每次尝试一个子 span，并用 W3C `traceparent` 头注入；网关 `gw.WithTracing` 提取后开 server span，访问日志（JSON，stderr）写 `trace_id`。
-当前没有接 OTLP 导出器：span 只在进程内（测试用内存导出器），所以“两服务同一 trace id”靠客户端 span 的 trace id 与网关日志里的 `trace_id` 对账。
+collector worker 可选导出 OTLP/HTTP（`internal/telemetry`，批处理，进程退出时 Shutdown flush）；未设置端点时为 no-op，默认关闭。
+网关侧没有导出器：“两服务同一 trace id”靠 collector 导出的 span 的 trace id 与网关日志里的 `trace_id` 对账。
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | 空（关闭） | OTLP/HTTP 基地址，如 `http://otel.example.org:4318`，span 发往 `<基地址>/v1/traces`；回退 = 清空该变量 |
+
+测试：`internal/telemetry/telemetry_test.go`（httptest 假 OTLP 接收端 + 假网关：启用时导出的 trace id 与 traceparent 一致且 Shutdown 后已 flush；未设置时无导出）。
 
 ## 测试
 - 单元：`cd services/gateway-go && go vet ./... && go test -race ./...`（含 Sink 超时 503、traceparent 延续并写日志）。
@@ -65,4 +72,4 @@ OpenTelemetry Go（`go.opentelemetry.io/otel` v1.48.0，2026-12-15 `go get @late
 - Go 暂无 dev-baseline 平台：沿用 `go vet` + `gofmt`，不使用压制注释。
 
 ## 未测 / 未做
-没有压测数字，不写性能结论；worker 接线已有单测，但未在真实 Kafka+网关环境端到端跑过；未做 OTLP 导出、熔断。
+没有压测数字，不写性能结论；worker 接线已有单测，但未在真实 Kafka+网关环境端到端跑过；未对真实 OTLP collector 验证（只对 httptest 假接收端）；未做网关侧 OTLP 导出、`OTEL_*` 其他标准变量（headers、TLS、采样、service.name 资源属性）、熔断。
