@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
+from jobpulse_ml.proc import run_child
 from jobpulse_ml.stats import paired_diff, seed_list, summarize
 
 TT_METRICS = ("R@1", "R@10", "NDCG@10", "MRR")
@@ -79,7 +79,7 @@ def main() -> None:
                 "--out",
                 str(f),
             ]
-            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+            run_child(cmd)
         runs[s] = json.loads(f.read_text())
     res = aggregate(runs)
     Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1))

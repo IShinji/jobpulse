@@ -51,7 +51,77 @@ def rank_eval(tt: TwoTower, queries: list[tuple[str, set[str]]], docs: list[tupl
     return {k: float(np.mean([p[k] for p in per])) for k in per[0]}, per
 
 
-def main() -> None:
+def _build_eval_sets(te: list[dict], qs: list[dict]):
+    """评测 A/B 的查询与语料。返回 (qa, keep_a, docs_a, qb, docs_b)。"""
+    # 评测 A：30 条需求式查询 × 测试切分语料（标题+正文），相关 = 标题匹配正则
+    docs_a = [(j["key"], j["title"] + "\n" + body(j)) for j in te]
+    qa = [
+        (
+            q["query"],
+            {j["key"] for j in te if re.search(q["relevant_title"], j["title"], re.IGNORECASE)},
+        )
+        for q in qs
+    ]
+    keep_a = [i for i, (_, r) in enumerate(qa) if r]
+    qa = [qa[i] for i in keep_a]
+    # 评测 B：测试组标题 → 测试正文（不含标题），相关 = 同模板组
+    by_g: dict[str, list[dict]] = {}
+    for j in te:
+        by_g.setdefault(title_group(j["title"]), []).append(j)
+    docs_b = [(j["key"], body(j)) for j in te]
+    qb = [(g_jobs[0]["title"], {j["key"] for j in g_jobs}) for g_jobs in by_g.values()]
+    return qa, keep_a, docs_a, qb, docs_b
+
+
+def _weak_click_features(qs: list[dict], jobs: list[dict], sims: np.ndarray):
+    """弱监督点击排序的特征/标签/分组：每条查询取基线 top-100 候选。"""
+    xs, ys, gs = [], [], []
+    for qi, q in enumerate(qs):
+        qn = char_ngrams(q["query"])
+        for r, ji in enumerate(np.argsort(-sims[qi])[:100]):
+            j = jobs[ji]
+            xs.append(
+                [
+                    sims[qi, ji],
+                    1 / (r + 1),
+                    jaccard(qn, char_ngrams(j["title"])),
+                    jaccard(qn, char_ngrams(body(j)[:2000])),
+                    math.log1p(len(body(j))),
+                    len(j["cities"]),
+                    float("intern" in j["recruit_type"].lower()),
+                ]
+            )
+            ys.append(int(bool(re.search(q["relevant_title"], j["title"], re.IGNORECASE))))
+            gs.append((int(q["id"][1:]) - 1) // 2)  # 同方向的中英两条同组，按方向切分
+    return np.array(xs), np.array(ys), np.array(gs)
+
+
+def _run_ctr_weak(mlflow, seed: int, res: dict, data: tuple) -> None:
+    """弱监督点击排序的分组交叉验证 + 分组 bootstrap，结果写入 res。data = (x, y, g)。"""
+    x, y, g = data
+    with mlflow.start_run(run_name="ctr-weak"):
+        mlflow.log_params(
+            {
+                "candidates_per_query": 100,
+                "cv": "GroupKFold(5) by direction",
+                "label_source": "title regex (proxy, not clicks)",
+                "seed": seed,
+            }
+        )
+        oof: dict = {}
+        res["ctr"] = evaluate_grouped(x, y, g, CVOptions(n_splits=5, seed=seed), oof_out=oof)
+        # 按方向组 bootstrap 的 AUC 区间（反映「换一批方向」的不确定性，种子间只差模型初始化）
+        res["ctr_boot"] = {m: group_bootstrap_auc(y, v, g, seed=seed) for m, v in oof.items()}
+        res["ctr_data"] = {
+            "rows": len(y),
+            "positives": int(y.sum()),
+            "groups": len(set(g.tolist())),
+        }
+        for m, v in res["ctr"].items():
+            mlflow.log_metrics({f"{m}_auc": v["auc"], f"{m}_logloss": v["logloss"]})
+
+
+def _parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument("--backup", required=True)
     ap.add_argument("--queries", required=True)
@@ -64,7 +134,11 @@ def main() -> None:
     ap.add_argument("--max-length", type=int, default=256)
     ap.add_argument("--out", default="results/ranking.json")
     ap.add_argument("--save-model", help="微调编码器存到该目录（HF 格式，不入库）")
-    a = ap.parse_args()
+    return ap.parse_args()
+
+
+def main() -> None:
+    a = _parse_args()
 
     # 按 Issue 要求用本地 file 存储（新版 MLflow 默认拒绝，需显式允许）
     os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
@@ -90,23 +164,7 @@ def main() -> None:
     }
     qs = json.loads(Path(a.queries).read_text())["queries"]
 
-    # 评测 A：30 条需求式查询 × 测试切分语料（标题+正文），相关 = 标题匹配正则
-    docs_a = [(j["key"], j["title"] + "\n" + body(j)) for j in te]
-    qa = [
-        (
-            q["query"],
-            {j["key"] for j in te if re.search(q["relevant_title"], j["title"], re.IGNORECASE)},
-        )
-        for q in qs
-    ]
-    keep_a = [i for i, (_, r) in enumerate(qa) if r]
-    qa = [qa[i] for i in keep_a]
-    # 评测 B：测试组标题 → 测试正文（不含标题），相关 = 同模板组
-    by_g: dict[str, list[dict]] = {}
-    for j in te:
-        by_g.setdefault(title_group(j["title"]), []).append(j)
-    docs_b = [(j["key"], body(j)) for j in te]
-    qb = [(g_jobs[0]["title"], {j["key"] for j in g_jobs}) for g_jobs in by_g.values()]
+    qa, keep_a, docs_a, qb, docs_b = _build_eval_sets(te, qs)
     res["data"]["eval_a_queries"] = len(qa)
     res["data"]["eval_b_queries"] = len(qb)
 
@@ -168,41 +226,8 @@ def main() -> None:
 
     # 弱监督点击排序：每条查询取基线 top-100 候选；标签 = 标题匹配正则（代理点击）
     sims = (q_v @ all_v.T).numpy()
-    xs, ys, gs = [], [], []
-    for qi, q in enumerate(qs):
-        qn = char_ngrams(q["query"])
-        for r, ji in enumerate(np.argsort(-sims[qi])[:100]):
-            j = jobs[ji]
-            xs.append(
-                [
-                    sims[qi, ji],
-                    1 / (r + 1),
-                    jaccard(qn, char_ngrams(j["title"])),
-                    jaccard(qn, char_ngrams(body(j)[:2000])),
-                    math.log1p(len(body(j))),
-                    len(j["cities"]),
-                    float("intern" in j["recruit_type"].lower()),
-                ]
-            )
-            ys.append(int(bool(re.search(q["relevant_title"], j["title"], re.IGNORECASE))))
-            gs.append((int(q["id"][1:]) - 1) // 2)  # 同方向的中英两条同组，按方向切分
-    x, y, g = np.array(xs), np.array(ys), np.array(gs)
-    with mlflow.start_run(run_name="ctr-weak"):
-        mlflow.log_params(
-            {
-                "candidates_per_query": 100,
-                "cv": "GroupKFold(5) by direction",
-                "label_source": "title regex (proxy, not clicks)",
-                "seed": a.seed,
-            }
-        )
-        oof: dict = {}
-        res["ctr"] = evaluate_grouped(x, y, g, CVOptions(n_splits=5, seed=a.seed), oof_out=oof)
-        # 按方向组 bootstrap 的 AUC 区间（反映「换一批方向」的不确定性，种子间只差模型初始化）
-        res["ctr_boot"] = {m: group_bootstrap_auc(y, v, g, seed=a.seed) for m, v in oof.items()}
-        res["ctr_data"] = {"rows": len(y), "positives": int(y.sum()), "groups": len(set(gs))}
-        for m, v in res["ctr"].items():
-            mlflow.log_metrics({f"{m}_auc": v["auc"], f"{m}_logloss": v["logloss"]})
+    x, y, g = _weak_click_features(qs, jobs, sims)
+    _run_ctr_weak(mlflow, a.seed, res, (x, y, g))
 
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1))

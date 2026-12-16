@@ -1,0 +1,2 @@
+extend = "../../scripts/baseline/ruff.toml"
+target-version = "py312"

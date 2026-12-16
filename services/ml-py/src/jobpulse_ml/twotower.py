@@ -11,6 +11,8 @@ import numpy as np
 import torch
 import torch.nn.functional as nnf
 
+from jobpulse_ml.seeded import SeededRandom
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -19,7 +21,6 @@ _MIN_BATCH = 2  # 对比学习至少要有 2 条样本才有 in-batch 负例
 
 def set_seed(seed: int) -> None:
     random.seed(seed)
-    np.random.seed(seed)
     torch.manual_seed(seed)
 
 
@@ -107,7 +108,7 @@ def train_contrastive(
     set_seed(seed)
     model.to(device).train()
     opt = torch.optim.AdamW(model.parameters(), lr=lr)
-    rng = random.Random(seed)
+    rng = SeededRandom(seed)
     hist = []
     step = 0
     for ep in range(epochs):
