@@ -1,10 +1,8 @@
 name: stream-flink
+# 账号账单停摆，GitHub Actions 无法运行；合并门禁用本地 scripts/verify-all.sh。
+# 仅保留手动触发，避免每个 PR/push 都产生失败邮件。原触发条件见 git 历史。
 on:
-  pull_request:
-    paths: ["services/stream-flink/**", "contracts/proto/**", "services/collector-go/internal/events/testdata/**", ".github/workflows/stream-flink.yml"]
-  push:
-    branches: [main]
-    paths: ["services/stream-flink/**", "contracts/proto/**", "services/collector-go/internal/events/testdata/**", ".github/workflows/stream-flink.yml"]
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
