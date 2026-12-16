@@ -1,20 +1,8 @@
 name: data-spark
+# 账号账单停摆，GitHub Actions 无法运行；合并门禁用本地 scripts/verify-all.sh。
+# 仅保留手动触发，避免每个 PR/push 都产生失败邮件。原触发条件见 git 历史。
 on:
-  pull_request:
-    paths:
-      - "services/batch-spark/**"
-      - "services/ml-py/src/jobpulse_ml/skills.py"
-      - "services/ml-py/src/jobpulse_ml/classify.py"
-      - "migrations/0005_skill_trends.sql"
-      - ".github/workflows/data-spark.yml"
-  push:
-    branches: [main]
-    paths:
-      - "services/batch-spark/**"
-      - "services/ml-py/src/jobpulse_ml/skills.py"
-      - "services/ml-py/src/jobpulse_ml/classify.py"
-      - "migrations/0005_skill_trends.sql"
-      - ".github/workflows/data-spark.yml"
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
