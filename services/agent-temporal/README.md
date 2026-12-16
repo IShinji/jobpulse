@@ -32,12 +32,13 @@ PY_DIR=../../services/agent-temporal bash ../../scripts/baseline/lint-python.sh 
 ## 版本
 `temporalio` 1.38.0（2026-12-15 `uv sync` 解析到的最新稳定版）；pytest 9.2.0；pytest-asyncio 1.5.0。
 
-## 真实进程 kill 测试（`tests/e2e/`，3 条）
+## 真实进程 kill 测试（`tests/e2e/`，5 条用例）
 独立于时间跳跃环境：`WorkflowEnvironment.start_local(port=3441)` 拉起真实 `temporal server start-dev`（temporalio 自动下载，本机实测 `temporal version 1.10.2 (Server 1.32.3, UI 2.56.4)`，arm64），worker 是 `multiprocessing` spawn 出的独立 OS 进程，用 `os.kill(pid, SIGKILL)` 杀。副作用写文件，进程死后仍在。
 | 场景 | 期望 | 对照 |
 |---|---|---|
 | 等审批时 kill -9 worker，另起新 worker 后 approve | collect 1 次、publish 1 次 | - |
 | 发布副作用已落盘、回执前 kill -9（`start_to_close`=3s，新 worker 重试） | publish 1 次 | `use_idempotency_key=False` -> publish 2 次 |
+| collect 副作用已落盘、返回前 kill -9（`start_to_close`=3s，新 worker 重试） | 下游按问题去重：collect 1 次 | 不去重：collect 2 次（实测；collect 活动本身不带幂等键，`activities.py`，「有键」是 `tests/e2e/procs.py` 的 FileSource 去重） |
 ```bash
 uv run pytest -q tests/e2e        # 单独跑，约 85 秒（含首次下载与 3 秒超时）；默认 `uv run pytest` 也会跑
 uv run pytest -q -m "not e2e"     # 只跑时间跳跃的快测试
@@ -73,7 +74,7 @@ uv run pytest -q -m "not e2e"     # 只跑时间跳跃的快测试
 | publish 副作用落盘后 kill -9，调用方再 resume，自建幂等键 | publish 1 | e2e：publish 1（`start_to_close` 超时后由新 worker 自动重试） |
 | 同上，无幂等键 | publish 2 | e2e 对照：publish 2 |
 | kill -9 后不做任何事，等 3 秒 | `get_state().next == ("publish",)`，无 `published_id`：没有任何东西自动接手，需调用方再 invoke | Temporal 由服务端超时后自动派发给任一在线 worker（见 e2e，未在 LangGraph 侧有对应机制可比） |
-| collect 副作用后、节点完成前 kill -9，再 invoke | collect 2 次（整个节点重跑）；checkpoint 完整可读，流程走到 approve | 未对 Temporal 的 collect 做同样 kill 测试（原因未查：未写该用例） |
+| collect 副作用后、节点完成前 kill -9，再 invoke | collect 2 次（整个节点重跑）；checkpoint 完整可读，流程走到 approve | `tests/e2e/test_kill.py::test_kill9_during_collect`：同口径，不去重时 collect 2 次（活动按 at-least-once 重试，副作用重复）；下游去重时 1 次；之后走到 approve 并发布 1 次 |
 | collect 前 2 次抛错（`RetryPolicy`，无 kill） | 第 3 次成功，collect 共 3 次，走到 approve | 对应 `tests/test_workflow.py` 的工具前 2 次抛错 |
 结论只限这些测试：SQLite checkpointer 经 kill -9 后文件可读、能从最后完整 checkpoint 继续；做不到的是自动恢复与副作用去重，二者都要调用方自己做。这与 Temporal 的差别体现在「谁来触发恢复」，不在「能否恢复」。`compare` 实验里 collect 步在 kill 后重跑属 LangGraph 的节点语义（实测），其他未测的 checkpoint 时机（写 checkpoint 过程中被杀）未覆盖。
 
