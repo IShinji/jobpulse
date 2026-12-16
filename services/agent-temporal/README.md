@@ -65,8 +65,20 @@ uv run pytest -q -m "not e2e"     # 只跑时间跳跃的快测试
 
 代码量不是等价功能下的对比（LangGraph 版没有审批超时、重试故障测试），仅作规模参考。
 
+### LangGraph 故障注入测试（`tests/compare/test_langgraph_fi.py`，6 条）
+与 `tests/e2e/test_kill.py` 同手法：`multiprocessing` spawn 子进程、`os.kill(pid, SIGKILL)`、副作用写文件；不需要 Temporal 服务，需要 `uv sync --group compare`（没装时该目录自动不收集）。`uv run pytest -q tests/compare`。
+| 场景 | LangGraph + SQLite 实测 | Temporal 对应 |
+|---|---|---|
+| 审批 interrupt 后进程退出，新进程同 thread_id `Command(resume=True)` | collect 1、publish 1 | e2e 第 1 条：kill -9 worker 后换 worker，collect 1、publish 1（Temporal 版是真 kill，此条 LangGraph 版没有 kill，因为 interrupt 后进程本来就退出） |
+| publish 副作用落盘后 kill -9，调用方再 resume，自建幂等键 | publish 1 | e2e：publish 1（`start_to_close` 超时后由新 worker 自动重试） |
+| 同上，无幂等键 | publish 2 | e2e 对照：publish 2 |
+| kill -9 后不做任何事，等 3 秒 | `get_state().next == ("publish",)`，无 `published_id`：没有任何东西自动接手，需调用方再 invoke | Temporal 由服务端超时后自动派发给任一在线 worker（见 e2e，未在 LangGraph 侧有对应机制可比） |
+| collect 副作用后、节点完成前 kill -9，再 invoke | collect 2 次（整个节点重跑）；checkpoint 完整可读，流程走到 approve | 未对 Temporal 的 collect 做同样 kill 测试（原因未查：未写该用例） |
+| collect 前 2 次抛错（`RetryPolicy`，无 kill） | 第 3 次成功，collect 共 3 次，走到 approve | 对应 `tests/test_workflow.py` 的工具前 2 次抛错 |
+结论只限这些测试：SQLite checkpointer 经 kill -9 后文件可读、能从最后完整 checkpoint 继续；做不到的是自动恢复与副作用去重，二者都要调用方自己做。这与 Temporal 的差别体现在「谁来触发恢复」，不在「能否恢复」。`compare` 实验里 collect 步在 kill 后重跑属 LangGraph 的节点语义（实测），其他未测的 checkpoint 时机（写 checkpoint 过程中被杀）未覆盖。
+
 ## 未做 / 未验证
 - 没有接真实岗位库或真实下游（Issue #44 的「接真实数据源」仍未做）。
-- 实验 B 的 LangGraph 对照只跑单次；未做重复次数统计。LangGraph 的重试、节点超时、审批超时未做故障注入。
+- 实验 B 的 LangGraph 对照只跑单次；未做重复次数统计。LangGraph 的节点超时、审批超时未做故障注入（节点重试已测，见上）；写 checkpoint 过程中被杀的情形未测。
 - 真实 kill 测试在 macOS arm64 本机跑；Linux 未跑。
 - 没有设计性能数字，README 不含基准。

@@ -21,7 +21,10 @@ def count(p: Path) -> int:
 
 def spawn(phase: str, root: Path, *, thread: str, idempotent: bool, hang: bool):
     os.environ.update(
-        CMP_THREAD=thread, CMP_IDEMPOTENT="1" if idempotent else "0", CMP_HANG="1" if hang else "0"
+        CMP_THREAD=thread,
+        CMP_IDEMPOTENT="1" if idempotent else "0",
+        CMP_HANG="publish" if hang else "",
+        CMP_FAIL_COLLECT="0",
     )
     p = multiprocessing.get_context("spawn").Process(
         target=langgraph_flow.run_phase, args=(phase, str(root))
