@@ -25,3 +25,13 @@ test("看板 → 搜索（键盘）→ 详情", async ({ page }) => {
   await expect(page.getByText("JD 职责全文")).toBeVisible();
   await expect(page.getByText("JD 要求全文")).toBeVisible();
 });
+
+test("?state=redux：搜索页用 Redux Toolkit 实现，行为一致", async ({ page }) => {
+  await page.goto("/?state=redux#/search");
+  await page.getByLabel("关键词").fill("Job");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("共 2000 条")).toBeVisible();
+  expect(await page.getByRole("listitem").count()).toBeLessThan(40);
+  await page.getByRole("link", { name: /Job 1 / }).click();
+  await expect(page.getByText("JD 职责全文")).toBeVisible();
+});
