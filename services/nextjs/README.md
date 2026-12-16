@@ -30,6 +30,8 @@ UPSTREAM_URL=https://api.example.org SESSION_SECRET=... APP_USER=... APP_PASSWOR
 ```sh
 bun test test/unit              # 会话签名/校验、凭据、缓存常量
 bun test test/integration       # 假上游 + next build + next start（3511/3512），断言 SSR HTML、s-maxage、HIT、tag 失效、cookie 登录态
+bun run test:e2e                # Playwright（chromium）端到端，见下
+bun run test:all                # 单测 + 集成 + e2e
 bun run typecheck && bun run lint   # 基线 lint-web.sh（eslint --max-warnings 0 + tsc），无任何压制注释
 ```
 
@@ -37,8 +39,26 @@ bun run typecheck && bun run lint   # 基线 lint-web.sh（eslint --max-warnings
 
 `bench/ssr-cache.ts`：假上游每次响应延迟 50 ms，各请求 50 次取中位数。2026-12-15 本机一次结果：ISR 命中的 `/` 约 0.87 ms，不缓存的动态页 `/account` 约 54.11 ms。仅是本机单次测量，不含真实上游，不代表线上。
 
+## Playwright e2e
+
+版本（2026-12-15 安装）：@playwright/test 1.66.0（`bun add -d`，仍只有 `bun.lock`）。首次需 `bunx playwright install chromium`（自带 chromium，arm64 可用）。
+
+`bun run test:e2e`：`playwright.config.ts` 先起假上游（`e2e/fake-upstream.ts`，3512），再清 `dist`、`next build`、`next start -p 3511`。覆盖：未登录访问 `/account` 跳 `/login`、错误密码提示且不写 cookie、表单登录完整点击流程（Server Action 写 HttpOnly + SameSite=Lax cookie → `/account` 显示统计 → 退出 → 再访问被拦）、关闭 JS 时列表页仍有 SSR 内容、`/api/revalidate` 失效后列表页更新。凭据与密钥是测试专用假值，可由 `E2E_USER` / `E2E_PASSWORD` / `E2E_SESSION_SECRET` / `E2E_REVALIDATE_TOKEN` 覆盖。e2e 与集成测试都占用 3511/3512，不能并行跑。
+
+改坏对照：把 `app/actions.ts` 里 cookie 名改成 `x_jp_session`，表单登录用例失败（其余 4 个仍过），还原后 5 个全过。
+
+## Docker
+
+```sh
+docker buildx build --platform linux/arm64 -t jobpulse-nextjs services/nextjs
+# docker.io 认证域名不通时：--build-arg REGISTRY=mirror.gcr.io
+docker run -d --name jp-nextjs -p 3511:3511 -e UPSTREAM_URL=... -e SESSION_SECRET=... -e APP_USER=... -e APP_PASSWORD=... -e REVALIDATE_TOKEN=... jobpulse-nextjs
+```
+
+multi-stage（oven/bun:1.4.5 构建、1.4.5-slim 运行，非 root），`NEXT_OUTPUT=standalone` 仅在镜像构建时开启。构建期没有真实上游，用 `docker/build-stub.ts` 桩返回空数据预渲染 `/`；因此新容器首次访问首页可能先看到空列表，ISR 的 60 秒重新验证后才是真数据。2026-12-15 本机验证：arm64 构建通过，容器起来后首页 200、`/account` 未登录 307，随后按名停止并删除。镜像内真实上游数据未测。
+
 ## 未做 / 未测
 
-- 未做 Playwright 浏览器测试（Issue 原文提到），当前用 HTTP 级集成测试代替；未测浏览器里表单登录的完整点击流程（Server Action 的 cookie 写入只由单测覆盖签名逻辑，未在集成测试里走表单）。
-- 未接 CI（`.github/workflows` 不在本次范围）、未做 Docker 镜像（linux/arm64 未验证）。
+- 未接 CI（`.github/workflows` 不在本次范围）。
 - 未对接真实 `services/web/api` 与数据库。
+- Playwright 只测 chromium，未测 firefox / webkit。
