@@ -46,3 +46,12 @@ it("看板显示技能趋势图，可切换指标与方向", async () => {
   await user.selectOptions(screen.getByLabelText("方向"), "backend");
   await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u) === "/api/trends?metric=new&direction=backend")).toBe(true));
 });
+
+it("state=redux 时搜索页走 Redux 实现，行为一致", async () => {
+  window.location.hash = "#/search";
+  render(<App state="redux" />);
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("关键词"), "rust{Enter}");
+  await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("q=rust"))).toBe(true));
+  expect(await screen.findByRole("link", { name: /Rust Engineer/ })).toBeInTheDocument();
+});

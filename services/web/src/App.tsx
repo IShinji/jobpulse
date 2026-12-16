@@ -2,6 +2,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { fetchJob, fetchJobs, fetchStats, type JobDetail, type JobSummary, type Stats } from "./api";
 import { TrendPanel } from "./TrendChart";
 import { VirtualList } from "./VirtualList";
+import { Provider } from "react-redux";
+import { makeStore } from "./redux/store";
+import { SearchRedux } from "./redux/SearchRedux";
+
+// 可切换：URL 带 ?state=redux 时搜索页用 Redux Toolkit 实现；默认仍是原 useState 实现。
+const reduxStore = makeStore();
 
 function useHash() {
   const [h, setH] = useState(window.location.hash);
@@ -90,8 +96,9 @@ function Detail({ jobKey }: { jobKey: string }) {
   );
 }
 
-export function App() {
+export function App({ state = new URLSearchParams(window.location.search).get("state") }: { state?: string | null } = {}) {
   const h = useHash();
+  const search = state === "redux" ? <Provider store={reduxStore}><SearchRedux /></Provider> : <Search />;
   const m = h.match(/^#\/jobs\/(.+)$/);
   return (
     <>
@@ -99,7 +106,7 @@ export function App() {
         <h1>JobPulse</h1>
         <nav aria-label="主导航"><a href="#/">看板</a> | <a href="#/search">搜索</a></nav>
       </header>
-      <main>{m ? <Detail jobKey={decodeURIComponent(m[1])} /> : h.startsWith("#/search") ? <Search /> : <Dashboard />}</main>
+      <main>{m ? <Detail jobKey={decodeURIComponent(m[1])} /> : h.startsWith("#/search") ? search : <Dashboard />}</main>
     </>
   );
 }
