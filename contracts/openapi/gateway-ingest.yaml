@@ -5,12 +5,15 @@ info:
   description: >
     gateway-go / gateway-rs 共同实现的写入接口。Job 的字段与 contracts/proto/jobpulse/v1/job.proto 一致
     （JSON 用 proto 原始 snake_case 字段名）。调用方：collector-go 的 internal/gwclient。
+# 网关目前没有鉴权（gateway-go/gw/gw.go、gateway-rs/src/lib.rs 均无认证逻辑），只应在内网暴露。
+security: []
 servers:
   - url: http://gateway.example.org:8080
 paths:
   /healthz:
     get:
       operationId: healthz
+      summary: 存活检查
       responses:
         "200": { description: ok }
   /v1/jobs:
