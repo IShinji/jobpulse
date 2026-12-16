@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-import random
 import re
 import sqlite3
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from jobpulse_ml.seeded import SeededRandom
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -102,7 +103,7 @@ def title_group(title: str) -> str:
 def group_split(jobs: list[dict], test_frac: float, seed: int) -> tuple[list[dict], list[dict]]:
     """按 title_group 分组随机切分：同模板岗位只出现在一侧，防止模板泄漏。"""
     groups = sorted({title_group(j["title"]) for j in jobs})
-    random.Random(seed).shuffle(groups)
+    SeededRandom(seed).shuffle(groups)
     test_groups = set(groups[: max(1, round(len(groups) * test_frac))])
     tr = [j for j in jobs if title_group(j["title"]) not in test_groups]
     te = [j for j in jobs if title_group(j["title"]) in test_groups]

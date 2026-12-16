@@ -36,6 +36,7 @@ from jobpulse_ml.onnx_infer import (
     latency_stats,
     quantize_int8,
 )
+from jobpulse_ml.proc import run_child
 from jobpulse_ml.twotower import TwoTower
 
 MODEL = "intfloat/multilingual-e5-small"
@@ -105,7 +106,17 @@ def rank(qv, dv, keys, queries):
     return {k: float(np.mean([p[k] for p in per])) for k in per[0]}, order
 
 
-def main() -> None:
+def _med(runs: dict[str, list[dict]], c: str, *ks: str):
+    vals = []
+    for x in runs[c]:
+        v = x
+        for k in ks:
+            v = v[k]
+        vals.append(v)
+    return statistics.median(vals)
+
+
+def _parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument("--backup")
     ap.add_argument("--queries")
@@ -119,7 +130,39 @@ def main() -> None:
     ap.add_argument("--out", default="results/onnx.json")
     ap.add_argument("--child")
     ap.add_argument("--texts")
-    a = ap.parse_args()
+    return ap.parse_args()
+
+
+def _run_children(a: argparse.Namespace, wd: Path, tf: Path) -> dict[str, list[dict]]:
+    """每个配置在独立子进程里跑 a.runs 轮，收集子进程最后一行 JSON。"""
+    runs: dict[str, list[dict]] = {c: [] for c in CONFIGS}
+    for r in range(a.runs):
+        for c in CONFIGS:  # 轮流跑，减少负载漂移对某一配置的系统性偏差
+            cmd = [sys.executable, __file__, "--child", c, "--workdir", str(wd), "--texts", str(tf)]
+            cmd += ["--max-length", str(a.max_length), "--batch-size", str(a.batch_size)]
+            out = run_child(cmd, capture=True)
+            runs[c].append(json.loads(out.strip().splitlines()[-1]))
+            print(f"run {r} {c}: {runs[c][-1]}", file=sys.stderr)
+    return runs
+
+
+def _perf_summary(runs: dict[str, list[dict]], sizes: dict[str, float]) -> dict:
+    return {
+        c: {
+            "single_p50_ms": _med(runs, c, "single_ms", "p50"),
+            "single_p95_ms": _med(runs, c, "single_ms", "p95"),
+            "batch_p50_ms": _med(runs, c, "batch_ms", "p50"),
+            "batch_p95_ms": _med(runs, c, "batch_ms", "p95"),
+            "throughput_per_s": _med(runs, c, "throughput_per_s"),
+            "peak_rss_mb": _med(runs, c, "peak_rss_mb"),
+            "model_mb": sizes[c],
+        }
+        for c in CONFIGS
+    }
+
+
+def main() -> None:
+    a = _parse_args()
     wd = Path(a.workdir)
     if a.child:
         child(a)
@@ -156,36 +199,9 @@ def main() -> None:
     tf = wd / "texts.json"
     tf.write_text(json.dumps(texts, ensure_ascii=False))
 
-    runs: dict[str, list[dict]] = {c: [] for c in CONFIGS}
-    for r in range(a.runs):
-        for c in CONFIGS:  # 轮流跑，减少负载漂移对某一配置的系统性偏差
-            cmd = [sys.executable, __file__, "--child", c, "--workdir", str(wd), "--texts", str(tf)]
-            cmd += ["--max-length", str(a.max_length), "--batch-size", str(a.batch_size)]
-            out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
-            runs[c].append(json.loads(out.strip().splitlines()[-1]))
-            print(f"run {r} {c}: {runs[c][-1]}", file=sys.stderr)
+    runs = _run_children(a, wd, tf)
 
-    def med(c, *ks):
-        vals = []
-        for x in runs[c]:
-            v = x
-            for k in ks:
-                v = v[k]
-            vals.append(v)
-        return statistics.median(vals)
-
-    perf = {
-        c: {
-            "single_p50_ms": med(c, "single_ms", "p50"),
-            "single_p95_ms": med(c, "single_ms", "p95"),
-            "batch_p50_ms": med(c, "batch_ms", "p50"),
-            "batch_p95_ms": med(c, "batch_ms", "p95"),
-            "throughput_per_s": med(c, "throughput_per_s"),
-            "peak_rss_mb": med(c, "peak_rss_mb"),
-            "model_mb": sizes[c],
-        }
-        for c in CONFIGS
-    }
+    perf = _perf_summary(runs, sizes)
 
     # 质量：全量语料各编码一次（推理是确定性的）
     quality = {}

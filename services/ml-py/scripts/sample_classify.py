@@ -5,13 +5,13 @@
 """
 
 import json
-import random
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 from jobpulse_ml.classify import classify
 from jobpulse_ml.data import read_jobs
+from jobpulse_ml.seeded import SeededRandom
 
 db, out = sys.argv[1], sys.argv[2]
 
@@ -29,7 +29,7 @@ by_src = defaultdict(list)
 for j in read_jobs(db):
     if j["key"] not in exclude:
         by_src[j["source"]].append(j)
-rng = random.Random(seed)
+rng = SeededRandom(seed)
 total = sum(len(v) for v in by_src.values())
 picked = []
 for src in sorted(by_src):
