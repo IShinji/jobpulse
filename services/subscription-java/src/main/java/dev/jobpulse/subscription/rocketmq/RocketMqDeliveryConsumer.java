@@ -91,7 +91,6 @@ public class RocketMqDeliveryConsumer {
     }
 
     private ConsumeConcurrentlyStatus deadLetter(MessageExt msg, Notification n, Exception ex) {
-        log.warn("消息处理失败，进死信 topic={} key={} err={}", msg.getTopic(), msg.getKeys(), ex.getMessage());
         try {
             if (n != null) delivery.markFailed(n.getNotificationId());
             Message dlt = new Message(dltTopic, "", msg.getKeys(), msg.getBody());

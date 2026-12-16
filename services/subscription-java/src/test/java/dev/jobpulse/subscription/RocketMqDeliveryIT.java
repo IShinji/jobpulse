@@ -61,14 +61,22 @@ class RocketMqDeliveryIT extends IntegrationTestBase {
     static {
         NAMESRV.start();
         BROKER.start();
-        // 主题像生产一样预先建好（应用不建主题）；DLT 另建。
-        for (String t : new String[] {"jobpulse_notifications", "jobpulse_notifications_DLT"}) {
-            try {
-                var res = BROKER.execInContainer("sh", "mqadmin", "updateTopic", "-n", "namesrv:9876", "-c", "DefaultCluster", "-t", t, "-r", "3", "-w", "3");
-                if (res.getExitCode() != 0) throw new IllegalStateException(res.getStdout() + res.getStderr());
-            } catch (Exception e) {
-                throw new IllegalStateException("建主题失败: " + t, e);
+        // 主题像生产一样预先建好：消费者订阅不存在的主题拿不到路由，应用也不该有建主题权限。
+        // 「boot success」日志之后 broker 还要约 3-10 秒才向 NameServer 注册；此时 updateTopic 打印
+        // "[error] Make sure the specified clusterName exists" 却仍以退出码 0 返回（实测），主题其实没建，
+        // 默认主题 TBW102 也要等注册后才有路由。所以先等集群出现，再建，并检查输出含 success。
+        long t0 = System.currentTimeMillis();
+        try {
+            while (!BROKER.execInContainer("sh", "mqadmin", "clusterList", "-n", "namesrv:9876").getStdout().contains("broker-a")) {
+                if (System.currentTimeMillis() - t0 > 90_000) throw new IllegalStateException("broker 90 秒内未注册到 NameServer");
+                Thread.sleep(500);
             }
+            for (String t : new String[] {"jobpulse_notifications", "jobpulse_notifications_DLT", "%RETRY%subscription-java-delivery-mq"}) {
+                var res = BROKER.execInContainer("sh", "mqadmin", "updateTopic", "-n", "namesrv:9876", "-c", "DefaultCluster", "-t", t, "-r", "3", "-w", "3");
+                if (!res.getStdout().contains("success")) throw new IllegalStateException("建主题失败: " + t + res.getStdout() + res.getStderr());
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -100,7 +108,10 @@ class RocketMqDeliveryIT extends IntegrationTestBase {
             return ConsumeConcurrentlyStatus.CONSUME_SUCCESS;
         });
         dltConsumer.start();
-        Thread.sleep(5000); // 等 rebalance 分到队列再开始发消息
+        // 新消费组的首次 rebalance 常因 broker 还没收到心跳而分不到队列，要等 20 秒一次的定时 rebalance；
+        // 这里等到真的分到队列（3 个队列）再开始发消息，否则首条 DLT 消息会多等约 23 秒（实测）。
+        await().atMost(Duration.ofSeconds(60)).until(() -> dltConsumer.getDefaultMQPushConsumerImpl()
+                .getRebalanceImpl().getProcessQueueTable().size() >= 1);
     }
 
     @AfterAll
@@ -174,7 +185,7 @@ class RocketMqDeliveryIT extends IntegrationTestBase {
         await().atMost(Duration.ofSeconds(60)).untilAsserted(
                 () -> assertThat(status(sub)).isEqualTo(NotificationStatus.NOTIFICATION_STATUS_FAILED_VALUE));
         assertThat(jdbc.queryForObject("SELECT attempts FROM notifications WHERE subscription_id = ?", Integer.class, sub)).isEqualTo(3);
-        await().atMost(Duration.ofSeconds(90)).untilAsserted(
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(
                 () -> assertThat(DLT).anyMatch(n -> n.getEventId().equals(eventId)));
     }
 
@@ -182,7 +193,7 @@ class RocketMqDeliveryIT extends IntegrationTestBase {
     void undecodableMessageGoesStraightToDeadLetter() throws Exception {
         byte[] poison = {(byte) 0xff, 0x01, 0x02, (byte) (System.nanoTime() & 0x7f)};
         publisher.publish("jobpulse.notifications", "poison-" + UUID.randomUUID(), poison);
-        await().atMost(Duration.ofSeconds(90)).untilAsserted(
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(
                 () -> assertThat(DLT_RAW).anyMatch(b -> java.util.Arrays.equals(b, poison)));
     }
 }

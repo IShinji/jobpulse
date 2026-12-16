@@ -15,7 +15,7 @@
 | 死信 | 应用侧发到 `<topic>.DLT`，保留键和异常头 | 应用侧发到 `<topic>_DLT`（主题名不能含点，故 `.`→`_`），异常信息放 user property。RocketMQ 自带 `%DLQ%<group>`（超过 maxReconsumeTimes 自动进入），本实现没用它，原因：要在进死信的同时把通知标 FAILED，应用侧处理更直接，也与 Kafka 路径对称 |
 | 不可重试错误 | 解析失败、IllegalArgument 直接进死信 | 同 |
 | 事务消息 | 无（靠 outbox 保证 DB 与消息一致；Kafka 事务用于 consume-transform-produce） | 有半事务消息 + 回查，可替代 outbox 表；本实现不用，保持 outbox 语义可对照（只做了文档对照，未实现） |
-| 主题管理 | KafkaAdmin.NewTopics 启动时建 | 应用不建主题，需预建（`mqadmin updateTopic`，测试里在容器里执行）；`TBW102` 自动建主题在测试容器里不可用（未深究） |
+| 主题管理 | KafkaAdmin.NewTopics 启动时建 | 应用不建主题，需预建业务主题、`_DLT` 和重试主题 `%RETRY%<消费组>`（`mqadmin updateTopic`）。消费者订阅不存在的主题拿不到路由，重试主题不预建则首次重试要等路由刷新（见下「时间问题」） |
 | 运维 | KRaft broker（测试用 apache/kafka:3.9.0） | NameServer + Broker 两个进程；客户端需能连到 broker 通告的地址（brokerIP1），容器化时要固定端口映射；测试里 broker 监听 3481 并通告 127.0.0.1:3481 |
 
 ## 版本（2026-12-15 查询）
@@ -34,5 +34,11 @@
 - 去掉 `NotificationDeliveryService.deliver` 里「已 SENT 则跳过」→ `redeliveredMessageIsIdempotent` 失败。
 - 把 RECONSUME_LATER 重试改成立刻进死信 → `failingDeliveryIsRetriedThenMarkedFailedAndDeadLettered` 失败（attempts 不是 3）。
 
+## 测试里两个耗时/失败现象的根因（已查明，2026-12-15 本机）
+1. 「TBW102 自动建主题不可用」：不是配置问题（`autoCreateTopicEnable=true` 有效，TBW102 存在）。broker 日志出现 boot success 之后，向 NameServer 注册还要几秒（手动测 TBW102 约 4 秒后才出现；测试里等到 clusterList 出现 broker 约 16 秒）。此前这段时间里 `mqadmin updateTopic` 输出 "[error] Make sure the specified clusterName exists" 却以退出码 0 返回，主题其实没建出来，我当时只判了退出码。现在测试先等 clusterList 含 broker 再建主题，并检查输出含 success。
+2. 「DLT 消费者收消息 30-56 秒」：根因是上面那次静默失败，DLT 主题不存在，消费者日志反复 "No topic route info" / "the topic not exist"，要等 30 秒路由刷新 + 20 秒 rebalance 才分到队列。修复后首条 DLT 消息在写入 broker 后 2-8 毫秒到达，`undecodable` 用例 0.7 秒（修复前 54 秒）。
+3. 同类的第三处：重试主题 `%RETRY%<消费组>` 首次发送时才自动创建，消费者要等路由刷新才能收到重试。对照实验只改一个变量（测试里预建该重试主题）：`failingDelivery...` 用例 40.5 秒 → 2.3 秒（单次测量，各一次运行，不是统计）。
+结论：生产部署也应预建三类主题，不依赖自动建主题。
+
 ## 数字
-吞吐、延迟、资源占用：未测（没有可复现的压测脚本）。观察到的唯一时间：测试里死信消息到达测试用的消费者偶尔要 30-56 秒（原因未查，测试里已把等待放宽到 90 秒；曾因 30 秒超时失败一次），其余用例几秒；这不是性能结论。
+吞吐、延迟、资源占用：未测（没有可复现的压测脚本）。上面的用例耗时是单次运行的测试日志数字，不是性能结论。
