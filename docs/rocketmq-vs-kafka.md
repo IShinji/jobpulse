@@ -49,3 +49,9 @@
 
 ## 数字
 吞吐、延迟、资源占用：未测（没有可复现的压测脚本）。上面的用例耗时是单次运行的测试日志数字，不是性能结论。
+
+5. 全量套件偶发 31 秒失败的真正根因（后续复查，推翻了上面第 4 点中「push 消费者拉取没被唤醒」作为唯一原因的说法）：
+   - 现象：`./gradlew test` 全量运行时 `failingDelivery...` 约 31 秒失败（DLT 列表为空），8 次里 4 次；只跑 `*RocketMqDeliveryIT` 单类则 20 次 0 失败。
+   - 证据：失败那次的测试日志里，rocketmq profile 的 JVM 中出现了 Kafka 投递监听线程（`-delivery-0-C-1`）处理失败并进 Kafka 死信的日志。RocketMqDeliveryIT 因 profile 与属性不同是第二个 Spring 上下文，同 JVM 里缓存着的 Kafka 上下文还活着，两者抢同一个 job_changed 事件；Kafka 上下文抢到就走 Kafka 路径，RocketMQ 的 DLT 自然收不到。
+   - 修法：RocketMqDeliveryIT 放进独立的 Gradle Test 任务 `rocketmqTest`（独立 JVM），`test` 任务排除它，`check` 依赖两者。修后连续 5 次「test + rocketmqTest」全量 BUILD SUCCESSFUL，共 35 个测试 0 失败。
+   - 没做：没有把修前的全量做成可复现的对照脚本；Kafka 上下文抢事件这一步是由日志与「单类不失败、全量失败」推断，没有给抢事件的那条路径加专门断言。

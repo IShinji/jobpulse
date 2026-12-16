@@ -62,3 +62,19 @@ tasks.withType<Test> {
     // 集成测试按需读取仓库根的 migrations/。
     systemProperty("jobpulse.migrations", file("../../migrations").absolutePath)
 }
+
+// RocketMqDeliveryIT 带 rocketmq profile，是第二个 Spring 上下文；与 Kafka 上下文同 JVM 时，
+// 缓存着的 Kafka 上下文会抢同一个 job_changed 事件走 Kafka 路径，RocketMQ 的 DLT 就偶发收不到（全量运行实测 3 次失败 2 次）。
+// 所以它放在独立的 Test 任务（独立 JVM），`check` 会同时跑两个任务。
+tasks.test {
+    exclude("**/RocketMqDeliveryIT*")
+}
+val rocketmqTest by tasks.registering(Test::class) {
+    description = "RocketMQ 集成测试（独立 JVM，避免与 Kafka 上下文互相抢消息）"
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    include("**/RocketMqDeliveryIT*")
+    shouldRunAfter(tasks.test)
+}
+tasks.check { dependsOn(rocketmqTest) }
