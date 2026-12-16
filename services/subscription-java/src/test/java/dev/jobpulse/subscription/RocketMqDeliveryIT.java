@@ -14,9 +14,6 @@ import jobpulse.v1.JobChangedOuterClass.JobChanged;
 import jobpulse.v1.JobOuterClass.Job;
 import jobpulse.v1.NotificationOuterClass.Notification;
 import jobpulse.v1.NotificationOuterClass.NotificationStatus;
-import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
-import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
-import org.apache.rocketmq.common.consumer.ConsumeFromWhere;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -103,34 +100,39 @@ class RocketMqDeliveryIT extends IntegrationTestBase {
         await().atMost(Duration.ofSeconds(60)).until(mqConsumer::assigned);
     }
 
-    static DefaultMQPushConsumer dltConsumer;
+    static org.apache.rocketmq.client.consumer.DefaultLitePullConsumer dltConsumer;
+    static volatile boolean dltRunning = true;
     static final List<Notification> DLT = new CopyOnWriteArrayList<>();
     static final List<byte[]> DLT_RAW = new CopyOnWriteArrayList<>();
 
+    /** 手动 assign 全部队列并从 offset 0 读（确定性写法，不依赖 rebalance 与 push 的长轮询）。 */
     @BeforeAll
     static void startDltConsumer() throws Exception {
-        dltConsumer = new DefaultMQPushConsumer("test-dlt-" + UUID.randomUUID());
+        dltConsumer = new org.apache.rocketmq.client.consumer.DefaultLitePullConsumer("test-dlt-" + UUID.randomUUID());
         dltConsumer.setNamesrvAddr(NAMESRV.getHost() + ":" + NAMESRV.getMappedPort(9876));
         dltConsumer.setVipChannelEnabled(false);
-        dltConsumer.setConsumeFromWhere(ConsumeFromWhere.CONSUME_FROM_FIRST_OFFSET);
-        dltConsumer.subscribe("jobpulse_notifications_DLT", "*");
-        dltConsumer.registerMessageListener((List<MessageExt> msgs, org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyContext c) -> {
-            for (MessageExt m : msgs) {
-                DLT_RAW.add(m.getBody());
-                try { DLT.add(Notification.parseFrom(m.getBody())); } catch (Exception ignored) { }
-            }
-            return ConsumeConcurrentlyStatus.CONSUME_SUCCESS;
-        });
+        dltConsumer.setAutoCommit(false);
+        dltConsumer.setConsumeFromWhere(org.apache.rocketmq.common.consumer.ConsumeFromWhere.CONSUME_FROM_FIRST_OFFSET);
         dltConsumer.start();
-        // 新消费组的首次 rebalance 常因 broker 还没收到心跳而分不到队列，要等 20 秒一次的定时 rebalance；
-        // 这里等到真的分到队列（3 个队列）再开始发消息，否则首条 DLT 消息会多等约 23 秒（实测）。
-        await().atMost(Duration.ofSeconds(60)).until(() -> dltConsumer.getDefaultMQPushConsumerImpl()
-                .getRebalanceImpl().getProcessQueueTable().size() >= 1);
-        await().atMost(Duration.ofSeconds(60)).until(() -> dltConsumer.getDefaultMQPushConsumerImpl().getRebalanceImpl().getProcessQueueTable().size() >= 3);
+        var queues = dltConsumer.fetchMessageQueues("jobpulse_notifications_DLT");
+        if (queues.size() != 3) throw new IllegalStateException("DLT 队列数 " + queues.size());
+        dltConsumer.assign(queues);
+        // 不 seek：assign 后按 CONSUME_FROM_FIRST_OFFSET 从 0 开始（seek 在 5.5.1 客户端上 getMinOffset 发送失败，原因未查）。
+        Thread w = new Thread(() -> {
+            while (dltRunning) {
+                for (MessageExt m : dltConsumer.poll(200)) {
+                    DLT_RAW.add(m.getBody());
+                    try { DLT.add(Notification.parseFrom(m.getBody())); } catch (Exception ignored) { }
+                }
+            }
+        });
+        w.setDaemon(true);
+        w.start();
     }
 
     @AfterAll
     static void stopDltConsumer() {
+        dltRunning = false;
         if (dltConsumer != null) dltConsumer.shutdown();
     }
 
