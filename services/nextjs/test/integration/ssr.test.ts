@@ -1,3 +1,4 @@
+import { rmSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Subprocess } from "bun";
 import { SESSION_COOKIE, signSession } from "../../src/lib/session.ts";
@@ -32,6 +33,8 @@ beforeAll(async () => {
     },
   });
   const env = { ...process.env, UPSTREAM_URL: `http://127.0.0.1:${UP_PORT}`, SESSION_SECRET: SECRET, APP_USER: "demo", APP_PASSWORD: "pw-for-test", REVALIDATE_TOKEN: "rv-token-test" };
+  // 清掉上次运行留在 dist/cache 的 fetch 数据缓存，否则重复运行会读到旧标题
+  rmSync("dist", { recursive: true, force: true });
   // 必须异步等待：同进程里的假上游要在构建期间继续响应（next build 会预渲染 /）
   const build = Bun.spawn(["bunx", "next", "build"], { env, stdout: "ignore", stderr: "inherit" });
   if ((await build.exited) !== 0) throw new Error("next build 失败");
