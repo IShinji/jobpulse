@@ -76,7 +76,9 @@ def main() -> int:
                 "n_rel": len(rel),
             }
             for m in MODES:
-                hits = tools.search_jobs(conn, q["query"], limit=20, mode=m, embedder=emb)
+                hits = tools.search_jobs(
+                    conn, q["query"], tools.SearchOptions(limit=20, mode=m, embedder=emb)
+                )
                 row[m] = metrics([h["key"] for h in hits], rel)
                 row[m]["n_hits"] = len(hits)
             per_query.append(row)

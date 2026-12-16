@@ -1,4 +1,4 @@
-from jobpulse_agent.agent import Agent
+from jobpulse_agent.agent import Agent, AgentOptions
 from jobpulse_agent.llm import LLMResponse, ToolCall
 
 
@@ -7,17 +7,17 @@ class ScriptedLLM:
         self.responses = list(responses)
         self.calls = []
 
-    def complete(self, system, messages, tools):
+    def complete(self, _system, messages, tools):
         self.calls.append({"messages": [dict(m) for m in messages], "tools": tools})
         return self.responses.pop(0)
 
 
+def fake_search_jobs(query, **_kw):
+    return [{"key": "tt:1", "title": "Go", "url": "https://jobs.example.org/tt/1", "q": query}]
+
+
 def fake_tools():
-    return {
-        "search_jobs": lambda query, **kw: [
-            {"key": "tt:1", "title": "Go", "url": "https://jobs.example.org/tt/1"}
-        ],
-    }
+    return {"search_jobs": fake_search_jobs}
 
 
 def test_loop_executes_tool_then_answers_with_citations():
@@ -61,5 +61,5 @@ def test_max_steps_stops_loop():
         LLMResponse(text="", tool_calls=[ToolCall(f"c{i}", "search_jobs", {"query": "go"})])
         for i in range(10)
     ]
-    res = Agent(ScriptedLLM(looping), fake_tools(), max_steps=3).run("x")
+    res = Agent(ScriptedLLM(looping), fake_tools(), AgentOptions(max_steps=3)).run("x")
     assert res.steps == 3 and res.stopped_reason == "max_steps"

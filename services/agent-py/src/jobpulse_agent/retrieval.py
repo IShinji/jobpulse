@@ -7,12 +7,16 @@ kind 为 "query" / "passage"，返回 L2 归一化向量。单测用假模型，
 from __future__ import annotations
 
 import hashlib
+import importlib
 import os
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from psycopg.rows import dict_row
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
 DEFAULT_MODEL = "intfloat/multilingual-e5-small"
 EMBED_MODEL_ENV = "JOBPULSE_EMBED_MODEL"
@@ -44,13 +48,14 @@ class E5Embedder:
         batch_size: int = 32,
         max_seq_length: int = 512,
     ):
-        from sentence_transformers import SentenceTransformer  # 延迟导入：默认安装不需要 torch
+        # 延迟导入：默认安装不需要 torch（可选依赖组 ml）
+        model_cls = importlib.import_module("sentence_transformers").SentenceTransformer
 
         # 本地目录（ml-py 微调产出的 HF 格式）没有 sentence-transformers 配置时，
         # SentenceTransformer 自动补 mean pooling，与 ml-py TwoTower 的池化一致。
         self.name = name or model
         self.batch_size = batch_size
-        self._m = SentenceTransformer(model, device="cpu")
+        self._m = model_cls(model, device="cpu")
         self._m.max_seq_length = max_seq_length
 
     def encode(self, texts: Sequence[str], kind: str) -> list[list[float]]:
@@ -92,7 +97,7 @@ def _vec_literal(v: Sequence[float]) -> str:
     return "[" + ",".join(f"{x:.7g}" for x in v) + "]"
 
 
-def index_jobs(conn, embedder: Embedder, batch: int = 64, online_only: bool = True) -> int:
+def index_jobs(conn, embedder: Embedder, batch: int = 64, *, online_only: bool = True) -> int:
     """给缺向量或 JD 已变的岗位生成向量并 upsert，返回本次写入条数（幂等）。"""
     sql = """
         SELECT j.key, j.title, j.description, j.requirement
@@ -117,7 +122,12 @@ def index_jobs(conn, embedder: Embedder, batch: int = 64, online_only: bool = Tr
                 " ON CONFLICT (key, model) DO UPDATE SET embedding = EXCLUDED.embedding,"
                 " text_hash = EXCLUDED.text_hash, updated_at = now()",
                 [
-                    (k, embedder.name, _vec_literal(v), hashlib.md5(t.encode()).hexdigest())
+                    (
+                        k,
+                        embedder.name,
+                        _vec_literal(v),
+                        hashlib.md5(t.encode(), usedforsecurity=False).hexdigest(),
+                    )
                     for (k, *_), v, t in zip(chunk, vecs, texts, strict=True)
                 ],
             )
@@ -125,15 +135,23 @@ def index_jobs(conn, embedder: Embedder, batch: int = 64, online_only: bool = Tr
     return n
 
 
+@dataclass(frozen=True)
+class Scope:
+    """检索的过滤范围：来源 / 城市，None 表示不限。"""
+
+    source: str | None = None
+    city: str | None = None
+
+
 def vector_search(
     conn,
     embedder: Embedder,
     query: str,
-    source: str | None = None,
-    city: str | None = None,
+    scope: Scope | None = None,
     limit: int = 10,
 ) -> list[dict[str, Any]]:
     """按余弦相似度检索在线岗位（score = 1 - cosine distance）。"""
+    scope = scope or Scope()
     limit = max(1, min(int(limit), 200))
     (qv,) = embedder.encode([query], "query")
     sql = """
@@ -149,8 +167,8 @@ def vector_search(
     params = {
         "qv": _vec_literal(qv),
         "m": embedder.name,
-        "source": source,
-        "city": city,
+        "source": scope.source,
+        "city": scope.city,
         "limit": limit,
     }
     with conn.cursor(row_factory=dict_row) as cur:

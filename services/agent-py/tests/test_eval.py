@@ -6,7 +6,7 @@ import os
 import psycopg
 import pytest
 
-from jobpulse_agent import evaluation as E
+from jobpulse_agent import evaluation
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def eval_conn():
 
 
 def test_task_set_covers_categories():
-    tasks = E.load_tasks()
+    tasks = evaluation.load_tasks()
     assert len(tasks) >= 10
     cats = {t["category"] for t in tasks}
     assert {"搜岗位", "读 JD", "技能趋势", "多步", "错误恢复"} <= cats
@@ -33,14 +33,14 @@ def test_regressions_detected():
         "avg_steps": 2.0,
         "avg_tokens_est": 100.0,
     }
-    assert E.regressions(dict(base, avg_latency_ms=1.0), base) == []
+    assert evaluation.regressions(dict(base, avg_latency_ms=1.0), base) == []
     worse = dict(base, success_rate=0.9, avg_tokens_est=120.0, avg_latency_ms=1.0)
-    assert len(E.regressions(worse, base)) == 2
+    assert len(evaluation.regressions(worse, base)) == 2
 
 
 def test_eval_against_baseline(eval_conn):
-    results, summary = E.run_all(eval_conn)
+    results, summary = evaluation.run_all(eval_conn)
     failed = {r.id: r.failures for r in results if not r.success}
     assert not failed, failed
-    baseline = json.loads((E.EVAL_DIR / "baseline.json").read_text())
-    assert E.regressions(summary, baseline) == []
+    baseline = json.loads((evaluation.EVAL_DIR / "baseline.json").read_text())
+    assert evaluation.regressions(summary, baseline) == []
