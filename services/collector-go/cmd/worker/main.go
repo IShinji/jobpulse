@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/twmb/franz-go/pkg/kgo"
-	"go.opentelemetry.io/otel"
 
 	"github.com/IShinji/jobpulse/services/collector-go/internal/adapter"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/config"
@@ -22,6 +21,7 @@ import (
 	"github.com/IShinji/jobpulse/services/collector-go/internal/lease"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/ratelimit"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/store"
+	"github.com/IShinji/jobpulse/services/collector-go/internal/telemetry"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/worker"
 )
 
@@ -56,6 +56,18 @@ func run() error {
 		return err
 	}
 	defer prod.Close()
+	// OTEL_EXPORTER_OTLP_ENDPOINT 为空（默认）= 不导出；设置后批量导出 span，退出时 flush。
+	tp, shutdownTrace, err := telemetry.Setup(ctx, config.Get("OTEL_EXPORTER_OTLP_ENDPOINT", ""))
+	if err != nil {
+		return err
+	}
+	defer func() {
+		fctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdownTrace(fctx); err != nil {
+			slog.Warn("trace 导出 flush 失败", "err", err)
+		}
+	}()
 	host, _ := os.Hostname()
 	owner := config.Get("WORKER_ID", host+"-"+time.Now().Format("150405"))
 	w := worker.New(worker.Config{
@@ -75,7 +87,7 @@ func run() error {
 			AttemptTimeout: config.Duration("GATEWAY_ATTEMPT_TIMEOUT", 2*time.Second),
 			Budget:         config.Duration("GATEWAY_BUDGET", 10*time.Second),
 			MaxAttempts:    int(config.Float("GATEWAY_MAX_ATTEMPTS", 3)),
-			Tracer:         otel.GetTracerProvider(),
+			Tracer:         tp,
 		}))
 		slog.Info("已启用 gateway 写入", "url", gw)
 	}
