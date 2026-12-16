@@ -13,16 +13,16 @@ import json
 import re
 import sys
 import time
+from importlib import import_module
 from pathlib import Path
 
 import psycopg
+from jobpulse_agent import retrieval, tools
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "import-jobwatch"))
 
-import importer  # noqa: E402
-
-from jobpulse_agent import retrieval, tools  # noqa: E402
+importer = import_module("importer")
 
 MODES = ("keyword", "vector", "hybrid")
 KS = (1, 5, 10, 20)
@@ -67,9 +67,14 @@ def main() -> int:
 
         per_query, agg = [], {m: {} for m in MODES}
         for q in queries:
-            pat = re.compile(q["relevant_title"], re.I)
+            pat = re.compile(q["relevant_title"], re.IGNORECASE)
             rel = {k for k, t in titles.items() if pat.search(t)}
-            row = {"id": q["id"], "lang": q["lang"], "query": q["query"], "n_rel": len(rel)}
+            row = {
+                "id": q["id"],
+                "lang": q["lang"],
+                "query": q["query"],
+                "n_rel": len(rel),
+            }
             for m in MODES:
                 hits = tools.search_jobs(conn, q["query"], limit=20, mode=m, embedder=emb)
                 row[m] = metrics([h["key"] for h in hits], rel)

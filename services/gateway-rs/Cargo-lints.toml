@@ -1,0 +1,12 @@
+# dev-baseline: 粘贴进工作区根 Cargo.toml（[workspace.lints.*]，成员 crate 写 [lints] workspace = true）
+# 或单 crate 的 Cargo.toml（去掉 workspace. 前缀）。这是片段，sync.sh 会拷贝它但 cargo 不读它；
+# --check 只比较这个片段本身，Cargo.toml 里是否真的有这些行由 CHECKLIST 的人工核对项保证。
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+# 与 clippy.toml 配套（测试代码豁免 unwrap / expect）
+unwrap_used = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"

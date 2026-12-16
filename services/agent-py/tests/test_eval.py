@@ -26,8 +26,13 @@ def test_task_set_covers_categories():
 
 
 def test_regressions_detected():
-    base = {"tasks": 10, "success_rate": 1.0, "tool_accuracy": 1.0, "avg_steps": 2.0,
-            "avg_tokens_est": 100.0}  # fmt: skip
+    base = {
+        "tasks": 10,
+        "success_rate": 1.0,
+        "tool_accuracy": 1.0,
+        "avg_steps": 2.0,
+        "avg_tokens_est": 100.0,
+    }
     assert E.regressions(dict(base, avg_latency_ms=1.0), base) == []
     worse = dict(base, success_rate=0.9, avg_tokens_est=120.0, avg_latency_ms=1.0)
     assert len(E.regressions(worse, base)) == 2

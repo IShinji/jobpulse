@@ -16,6 +16,13 @@ fn num(k: &str, d: f64) -> f64 {
 
 #[tokio::main]
 async fn main() {
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
+        )
+        .init();
     let cfg = Config {
         max_batch: num("MAX_BATCH", 500.0) as usize,
         dedup_ttl: Duration::from_secs_f64(num("DEDUP_TTL_SECS", 60.0)),
@@ -30,7 +37,7 @@ async fn main() {
         ) {
             Ok(k) => Arc::new(k),
             Err(e) => {
-                eprintln!("连接 Kafka 失败: {e}");
+                tracing::error!("连接 Kafka 失败: {e}");
                 std::process::exit(1);
             }
         }
@@ -39,7 +46,7 @@ async fn main() {
     };
     let addr = env("ADDR", "127.0.0.1:8080");
     let listener = tokio::net::TcpListener::bind(&addr).await.expect("bind");
-    eprintln!("gateway-rs 启动 addr={addr}");
+    tracing::info!("gateway-rs 启动 addr={addr}");
     axum::serve(listener, router(cfg, sink))
         .await
         .expect("serve");
