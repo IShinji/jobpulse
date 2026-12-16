@@ -9,7 +9,7 @@ from jobpulse_agent.llm import LLMResponse, ToolCall
 class PlannerLLM:
     """按收到的工具结果决定下一步，模拟 计划→搜→读 JD→查趋势→汇总。"""
 
-    def complete(self, system, messages, tools):
+    def complete(self, _system, messages, _tools):
         tool_msgs = [m for m in messages if m["role"] == "tool"]
         n = len(tool_msgs)
         if n == 0:

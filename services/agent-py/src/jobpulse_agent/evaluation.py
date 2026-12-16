@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .agent import Agent, default_toolset
+from .agent import Agent, AgentOptions, RunResult, default_toolset
 from .llm import LLMResponse, ToolCall
 from .tracing import memory_tracer
 
@@ -29,7 +29,7 @@ class ReplayLLM:
         self.task_id = task_id
         self.n = 0
 
-    def complete(self, system, messages, tools) -> LLMResponse:
+    def complete(self, _system, _messages, _tools) -> LLMResponse:
         if not self.turns:
             return LLMResponse(text="")
         t = self.turns.pop(0)
@@ -96,6 +96,26 @@ def _match_tools(expected, actual) -> tuple[int, int]:
     return n, max(len(expected), len(actual))
 
 
+def _check_expectations(
+    exp: dict[str, Any], res: RunResult, blob: str, *, paused: bool
+) -> list[str]:
+    """对照任务期望，返回失败原因列表（不含工具调用匹配）。"""
+    fails: list[str] = []
+    if res.stopped_reason != exp.get("stopped_reason", "done"):
+        fails.append(f"stopped_reason={res.stopped_reason}")
+    if exp.get("paused", False) != paused:
+        fails.append(f"paused={paused}")
+    fails.extend(f"结果缺少 {s!r}" for s in exp.get("results_contain", []) if s not in blob)
+    fails.extend(f"结果不应含 {s!r}" for s in exp.get("results_exclude", []) if s in blob)
+    keys = {c["key"] for c in res.citations}
+    if set(exp.get("citations", [])) - keys:
+        fails.append(f"引用缺 {sorted(set(exp['citations']) - keys)}")
+    fails.extend(f"回答缺 {s!r}" for s in exp.get("answer_contains", []) if s not in res.answer)
+    if "max_tokens" in exp and res.tokens_est > exp["max_tokens"]:
+        fails.append(f"tokens {res.tokens_est} > {exp['max_tokens']}")
+    return fails
+
+
 def run_task(conn, task: dict[str, Any]) -> TaskResult:
     results: list[str] = []
     toolset = default_toolset(conn) | {"create_subscription": fake_create_subscription}
@@ -113,9 +133,11 @@ def run_task(conn, task: dict[str, Any]) -> TaskResult:
     agent = Agent(
         ReplayLLM(task["turns"], task["id"]),
         toolset,
-        tracer=tracer,
-        confirm_tools=CONFIRM_TOOLS,
-        token_budget=task.get("token_budget"),
+        AgentOptions(
+            tracer=tracer,
+            confirm_tools=CONFIRM_TOOLS,
+            token_budget=task.get("token_budget"),
+        ),
     )
     t0 = time.perf_counter()
     res = agent.run(task["question"])
@@ -124,32 +146,18 @@ def run_task(conn, task: dict[str, Any]) -> TaskResult:
         res = agent.resume(res.pending, approved=True)
     latency = (time.perf_counter() - t0) * 1000
     # unknown tool / bad args 不进入 toolset 包装，从 span 补上错误信息
-    for s in exporter.get_finished_spans():
-        if s.name == "tool.call" and "tool.error" in s.attributes:
-            results.append(str(s.attributes["tool.error"]))
+    results.extend(
+        str(s.attributes["tool.error"])
+        for s in exporter.get_finished_spans()
+        if s.name == "tool.call" and "tool.error" in s.attributes
+    )
 
-    exp = task["expect"]
-    fails: list[str] = []
-    blob = "\n".join(results)
-    if res.stopped_reason != exp.get("stopped_reason", "done"):
-        fails.append(f"stopped_reason={res.stopped_reason}")
-    if exp.get("paused", False) != paused:
-        fails.append(f"paused={paused}")
-    for s in exp.get("results_contain", []):
-        if s not in blob:
-            fails.append(f"结果缺少 {s!r}")
-    for s in exp.get("results_exclude", []):
-        if s in blob:
-            fails.append(f"结果不应含 {s!r}")
-    keys = {c["key"] for c in res.citations}
-    if set(exp.get("citations", [])) - keys:
-        fails.append(f"引用缺 {sorted(set(exp['citations']) - keys)}")
-    for s in exp.get("answer_contains", []):
-        if s not in res.answer:
-            fails.append(f"回答缺 {s!r}")
-    if "max_tokens" in exp and res.tokens_est > exp["max_tokens"]:
-        fails.append(f"tokens {res.tokens_est} > {exp['max_tokens']}")
-    matched, expected = _match_tools(exp["tools"], res.tool_calls) if "tools" in exp else (0, 0)
+    fails = _check_expectations(task["expect"], res, "\n".join(results), paused=paused)
+    matched, expected = (
+        _match_tools(task["expect"]["tools"], res.tool_calls)
+        if "tools" in task["expect"]
+        else (0, 0)
+    )
     if matched != expected:
         fails.append(f"工具调用 {matched}/{expected}")
     return TaskResult(
@@ -184,10 +192,11 @@ TOLERANCE = {"avg_tokens_est": 1.10, "avg_steps": 1.0}
 
 
 def regressions(summary: dict[str, Any], baseline: dict[str, Any]) -> list[str]:
-    out = []
-    for k in ("success_rate", "tool_accuracy"):
-        if summary[k] < baseline[k] - 1e-9:
-            out.append(f"{k} {baseline[k]:.3f} -> {summary[k]:.3f}")
+    out = [
+        f"{k} {baseline[k]:.3f} -> {summary[k]:.3f}"
+        for k in ("success_rate", "tool_accuracy")
+        if summary[k] < baseline[k] - 1e-9
+    ]
     for k, tol in TOLERANCE.items():
         if summary[k] > baseline[k] * tol + 1e-9:
             out.append(f"{k} {baseline[k]:.2f} -> {summary[k]:.2f}")
@@ -214,8 +223,10 @@ def report_markdown(results, summary, baseline) -> str:
         "| 指标 | 本次 | 基线 |",
         "|---|---|---|",
     ]
-    for k in ("tasks", "success_rate", "tool_accuracy", "avg_steps", "avg_tokens_est"):
-        lines.append(f"| {k} | {summary[k]:.3g} | {baseline.get(k, '—'):.3g} |")
+    lines.extend(
+        f"| {k} | {summary[k]:.3g} | {baseline.get(k, '—'):.3g} |"
+        for k in ("tasks", "success_rate", "tool_accuracy", "avg_steps", "avg_tokens_est")
+    )
     lines.append(f"| avg_latency_ms | {summary['avg_latency_ms']:.2f} | 不比较 |")
     reg = regressions(summary, baseline)
     lines += ["", "回归：" + ("无" if not reg else "；".join(reg)), ""]

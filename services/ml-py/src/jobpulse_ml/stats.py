@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy import stats as sps
+from sklearn.metrics import roc_auc_score
+
+_MIN_SEEDS = 2  # 样本标准差与 t 区间至少要 2 个值
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 def seed_list(spec: str) -> list[int]:
@@ -23,7 +29,7 @@ def seed_list(spec: str) -> list[int]:
 def summarize(xs: Sequence[float], conf: float = 0.95) -> dict:
     a = np.asarray(xs, dtype=float)
     n = len(a)
-    if n < 2:
+    if n < _MIN_SEEDS:
         raise ValueError("need at least 2 values")
     mean, std = float(a.mean()), float(a.std(ddof=1))
     half = float(sps.t.ppf((1 + conf) / 2, n - 1)) * std / math.sqrt(n)
@@ -50,8 +56,6 @@ def group_bootstrap_auc(
     seed: int = 0,
 ) -> dict:
     """按组（查询方向）有放回重采样的 AUC 百分位 95% 区间。"""
-    from sklearn.metrics import roc_auc_score
-
     y, s, g = np.asarray(y), np.asarray(scores, dtype=float), np.asarray(groups)
     ug = np.unique(g)
     idx = {k: np.flatnonzero(g == k) for k in ug}

@@ -3,6 +3,7 @@
 import hashlib
 import math
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
@@ -16,16 +17,17 @@ class FakeEmbedder:
 
     name = "fake-8"
     dim = 8
-    SYN = {"golang": "go"}
+    SYN: ClassVar[dict[str, str]] = {"golang": "go"}
 
     def encode(self, texts, kind):
         assert kind in ("query", "passage")
         out = []
         for t in texts:
             v = [0.0] * self.dim
-            for w in t.lower().replace(",", " ").replace(".", " ").split():
-                w = self.SYN.get(w, w)
-                v[int(hashlib.md5(w.encode()).hexdigest(), 16) % self.dim] += 1.0
+            for word in t.lower().replace(",", " ").replace(".", " ").split():
+                w = self.SYN.get(word, word)
+                digest = hashlib.md5(w.encode(), usedforsecurity=False).hexdigest()
+                v[int(digest, 16) % self.dim] += 1.0
             n = math.sqrt(sum(x * x for x in v)) or 1.0
             out.append([x / n for x in v])
         return out
@@ -66,11 +68,15 @@ def test_search_jobs_default_mode_unchanged_and_hybrid(vec_conn):
     emb = FakeEmbedder()
     retrieval.index_jobs(vec_conn, emb)
     assert tools.search_jobs(vec_conn, "golang") == []  # 默认仍是关键词
-    vec = tools.search_jobs(vec_conn, "golang", mode="vector", embedder=emb, limit=2)
+    vec = tools.search_jobs(
+        vec_conn, "golang", tools.SearchOptions(mode="vector", embedder=emb, limit=2)
+    )
     assert vec[0]["key"] == "tt:1"
-    hyb = tools.search_jobs(vec_conn, "kafka", mode="hybrid", embedder=emb, source="bytedance")
+    hyb = tools.search_jobs(
+        vec_conn, "kafka", tools.SearchOptions(mode="hybrid", embedder=emb, source="bytedance")
+    )
     assert [h["key"] for h in hyb] == ["bd:3"]
     with pytest.raises(ValueError):
-        tools.search_jobs(vec_conn, "go", mode="vector")  # 缺 embedder
+        tools.search_jobs(vec_conn, "go", tools.SearchOptions(mode="vector"))  # 缺 embedder
     with pytest.raises(ValueError):
-        tools.search_jobs(vec_conn, "go", mode="bogus")
+        tools.search_jobs(vec_conn, "go", tools.SearchOptions(mode="bogus"))

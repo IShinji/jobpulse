@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import importlib
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class _Wrap(torch.nn.Module):
@@ -42,15 +46,15 @@ def export_encoder(encoder, out: Path | str, opset: int = 17) -> Path:
 
 def quantize_int8(src: Path | str, dst: Path | str) -> Path:
     """ONNX Runtime 动态量化：权重 int8，激活运行时量化。"""
-    from onnxruntime.quantization import QuantType, quantize_dynamic
+    quant = importlib.import_module("onnxruntime.quantization")
 
-    quantize_dynamic(str(src), str(dst), weight_type=QuantType.QInt8)
+    quant.quantize_dynamic(str(src), str(dst), weight_type=quant.QuantType.QInt8)
     return Path(dst)
 
 
 class OrtEncoder:
     def __init__(self, model: Path | str, tokenizer, max_length: int = 256, threads: int = 0):
-        import onnxruntime as ort
+        ort = importlib.import_module("onnxruntime")
 
         so = ort.SessionOptions()
         if threads:

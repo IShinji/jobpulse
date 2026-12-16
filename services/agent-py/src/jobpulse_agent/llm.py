@@ -6,6 +6,8 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+import anthropic
+
 DEFAULT_MODEL = "claude-sonnet-5-5"
 
 
@@ -38,8 +40,6 @@ class AnthropicLLM:
         self.model = model or os.environ.get("JOBPULSE_AGENT_MODEL") or DEFAULT_MODEL
         self.max_tokens = max_tokens
         if client is None:  # 只在真正使用时才构造，SDK 自己从环境读取凭据
-            import anthropic
-
             client = anthropic.Anthropic()
         self.client = client
 

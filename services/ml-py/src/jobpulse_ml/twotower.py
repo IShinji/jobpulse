@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import random
-from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
-import torch.nn.functional as F
+import torch.nn.functional as nnf
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+_MIN_BATCH = 2  # 对比学习至少要有 2 条样本才有 in-batch 负例
 
 
 def set_seed(seed: int) -> None:
@@ -42,7 +48,7 @@ class TwoTower(torch.nn.Module):
         b = {k: v.to(dev) for k, v in b.items() if k in ("input_ids", "attention_mask")}
         h = self.encoder(**b).last_hidden_state
         m = b["attention_mask"].unsqueeze(-1).to(h.dtype)
-        return F.normalize((h * m).sum(1) / m.sum(1).clamp(min=1e-9), dim=-1)
+        return nnf.normalize((h * m).sum(1) / m.sum(1).clamp(min=1e-9), dim=-1)
 
     def save(self, out) -> Path:
         """存成 HF 目录（编码器 + 分词器），agent-py 用 JOBPULSE_EMBED_MODEL=<目录> 加载。"""
@@ -73,21 +79,31 @@ def info_nce(
         eye = torch.eye(len(groups), dtype=torch.bool, device=q.device)
         logits = logits.masked_fill(same & ~eye, float("-inf"))
     target = torch.arange(len(q), device=q.device)
-    return (F.cross_entropy(logits, target) + F.cross_entropy(logits.T, target)) / 2
+    return (nnf.cross_entropy(logits, target) + nnf.cross_entropy(logits.T, target)) / 2
+
+
+@dataclass(frozen=True)
+class TrainConfig:
+    """对比学习微调的超参。"""
+
+    epochs: int = 1
+    batch_size: int = 32
+    lr: float = 2e-5
+    temperature: float = 0.05
+    seed: int = 0
+    device: str = "cpu"
 
 
 def train_contrastive(
     model: TwoTower,
     pairs: Sequence[tuple[str, str, int]],
-    epochs: int = 1,
-    batch_size: int = 32,
-    lr: float = 2e-5,
-    temperature: float = 0.05,
-    seed: int = 0,
-    device: str = "cpu",
+    config: TrainConfig | None = None,
     log=None,
 ) -> list[float]:
     """pairs = (查询文本, JD 文本, 组 id)。返回每个 epoch 的平均 loss。"""
+    cfg = config or TrainConfig()
+    epochs, batch_size, lr = cfg.epochs, cfg.batch_size, cfg.lr
+    temperature, seed, device = cfg.temperature, cfg.seed, cfg.device
     set_seed(seed)
     model.to(device).train()
     opt = torch.optim.AdamW(model.parameters(), lr=lr)
@@ -100,7 +116,7 @@ def train_contrastive(
         losses = []
         for i in range(0, len(order), batch_size):
             idx = order[i : i + batch_size]
-            if len(idx) < 2:
+            if len(idx) < _MIN_BATCH:
                 continue
             qs = [pairs[j][0] for j in idx]
             ps = [pairs[j][1] for j in idx]

@@ -48,7 +48,7 @@ SKILLS: dict[str, list[str]] = {
 _PATS = {
     canon: re.compile(
         "|".join(rf"(?<![a-z0-9+#.]){re.escape(a)}(?![a-z0-9+#]|\.[a-z])" for a in aliases),
-        re.I,
+        re.IGNORECASE,
     )
     for canon, aliases in SKILLS.items()
 }

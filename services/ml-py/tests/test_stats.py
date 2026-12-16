@@ -1,8 +1,10 @@
 import math
 
+import numpy as np
 import pytest
 
-from jobpulse_ml.stats import paired_diff, seed_list, summarize
+from jobpulse_ml.ctr import CVOptions, evaluate_grouped
+from jobpulse_ml.stats import group_bootstrap_auc, paired_diff, seed_list, summarize
 
 
 def test_seed_list():
@@ -41,10 +43,6 @@ def test_paired_diff_length_mismatch():
 
 
 def test_group_bootstrap_auc():
-    import numpy as np
-
-    from jobpulse_ml.stats import group_bootstrap_auc
-
     rng = np.random.default_rng(0)
     g = np.repeat(np.arange(15), 40)
     y = rng.integers(0, 2, len(g))
@@ -61,14 +59,10 @@ def test_group_bootstrap_auc():
 
 
 def test_evaluate_grouped_returns_oof():
-    import numpy as np
-
-    from jobpulse_ml.ctr import evaluate_grouped
-
     rng = np.random.default_rng(0)
     x = rng.normal(size=(200, 3))
     y = (x[:, 0] > 0).astype(int)
     g = np.repeat(np.arange(10), 20)
     oof: dict = {}
-    evaluate_grouped(x, y, g, n_splits=5, mlp_epochs=5, oof_out=oof)
+    evaluate_grouped(x, y, g, CVOptions(n_splits=5, mlp_epochs=5), oof_out=oof)
     assert set(oof) == {"prior", "lr", "gbdt", "mlp"} and len(oof["lr"]) == 200

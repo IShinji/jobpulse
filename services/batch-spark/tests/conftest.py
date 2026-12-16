@@ -2,11 +2,11 @@ import sqlite3
 
 import pytest
 
+from jobpulse_spark.trends import make_spark
+
 
 @pytest.fixture(scope="session")
 def spark():
-    from jobpulse_spark.trends import make_spark
-
     s = make_spark(app="test", shuffle_partitions=2)
     yield s
     s.stop()

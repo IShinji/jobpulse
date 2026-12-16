@@ -1,6 +1,6 @@
 import numpy as np
 
-from jobpulse_ml.ctr import MLPRanker, char_ngrams, evaluate_grouped, jaccard
+from jobpulse_ml.ctr import CVOptions, MLPRanker, char_ngrams, evaluate_grouped, jaccard
 
 
 def test_char_ngrams_and_jaccard():
@@ -15,7 +15,7 @@ def test_models_learn_separable_signal():
     x = rng.normal(size=(n, 4))
     y = (x[:, 0] + 0.5 * x[:, 1] > 0).astype(int)
     groups = np.arange(n) % 6
-    res = evaluate_grouped(x, y, groups, n_splits=3, seed=0, mlp_epochs=60)
+    res = evaluate_grouped(x, y, groups, CVOptions(n_splits=3, seed=0, mlp_epochs=60))
     for name in ("lr", "gbdt", "mlp"):
         assert res[name]["auc"] > 0.85, (name, res[name])
         assert res[name]["logloss"] < 0.6

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 import torch
 from sklearn.ensemble import HistGradientBoostingClassifier
@@ -10,6 +12,8 @@ from sklearn.metrics import log_loss, roc_auc_score
 from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+
+_PROBA_2D = 2  # predict_proba 返回 (样本, 类别) 二维数组
 
 
 def char_ngrams(text: str, n: int = 2) -> set[str]:
@@ -68,23 +72,32 @@ def _models(seed: int, mlp_epochs: int):
     }
 
 
+@dataclass(frozen=True)
+class CVOptions:
+    """分组交叉验证的参数。"""
+
+    n_splits: int = 5
+    seed: int = 0
+    mlp_epochs: int = 200
+
+
 def evaluate_grouped(
     x: np.ndarray,
     y: np.ndarray,
     groups: np.ndarray,
-    n_splits: int = 5,
-    seed: int = 0,
-    mlp_epochs: int = 200,
+    cv: CVOptions | None = None,
     oof_out: dict | None = None,
 ) -> dict:
     """GroupKFold 出折预测汇总后算 AUC / logloss；prior = 训练折正例率（常数基线）。"""
+    cv = cv or CVOptions()
+    n_splits, seed, mlp_epochs = cv.n_splits, cv.seed, cv.mlp_epochs
     oof = {k: np.zeros(len(y)) for k in ("prior", "lr", "gbdt", "mlp")}
     for tr, te in GroupKFold(n_splits=n_splits).split(x, y, groups):
         oof["prior"][te] = y[tr].mean()
         for name, make in _models(seed, mlp_epochs).items():
             m = make().fit(x[tr], y[tr])
             p = m.predict_proba(x[te])
-            oof[name][te] = p[:, 1] if p.ndim == 2 else p
+            oof[name][te] = p[:, 1] if p.ndim == _PROBA_2D else p
     if oof_out is not None:
         oof_out.update(oof)
     eps = 1e-6

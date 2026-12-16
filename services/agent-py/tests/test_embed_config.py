@@ -46,7 +46,7 @@ def test_missing_dir_errors_clearly(tmp_path):
 
 
 def test_dir_without_config_errors(tmp_path):
-    with pytest.raises(FileNotFoundError, match="config.json"):
+    with pytest.raises(FileNotFoundError, match=r"config\.json"):
         retrieval.embedder_from_env({"JOBPULSE_EMBED_MODEL": str(tmp_path)}, loader=_loader([]))
 
 

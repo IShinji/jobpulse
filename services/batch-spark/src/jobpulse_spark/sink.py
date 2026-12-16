@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import psycopg
+
 UPSERT = (
     "INSERT INTO skill_trends (week, skill, direction, new_jobs, active_jobs, source)"
     " VALUES (%s, %s, %s, %s, %s, %s)"
@@ -21,7 +23,5 @@ def write_rows(cur, rows, source: str) -> None:
 
 
 def write_pg(dsn: str, rows, source: str) -> None:
-    import psycopg
-
     with psycopg.connect(dsn) as con, con.cursor() as cur:
         write_rows(cur, rows, source)

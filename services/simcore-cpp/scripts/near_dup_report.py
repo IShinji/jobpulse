@@ -27,7 +27,11 @@ def main():
     args = ap.parse_args()
 
     conn = sqlite3.connect(f"file:{args.db}?mode=ro&immutable=1", uri=True)
-    where = "WHERE online=1" if args.online_only else ""
+    select_jobs = (
+        "SELECT key, source, coalesce(title,''), coalesce(desc_ids,''), coalesce(req_ids,'')"
+        " FROM jobs"
+    )
+    query = select_jobs + " WHERE online=1" if args.online_only else select_jobs
     # tt-job-watch 把 JD 拆成段落去重存放：jobs.desc_ids / req_ids 是 paras.id 的逗号列表。
     paras = dict(conn.execute("SELECT id, text FROM paras"))
 
@@ -36,9 +40,7 @@ def main():
 
     rows = [
         (key, source, title, rebuild(d) + "\n" + rebuild(r))
-        for key, source, title, d, r in conn.execute(
-            f"SELECT key, source, coalesce(title,''), coalesce(desc_ids,''), coalesce(req_ids,'') FROM jobs {where}"
-        )
+        for key, source, title, d, r in conn.execute(query)
     ]
     rows = [r for r in rows if len(r[3].strip()) >= args.min_chars]
     texts = [r[3] for r in rows]

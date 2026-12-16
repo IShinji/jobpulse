@@ -5,10 +5,14 @@
 
 from __future__ import annotations
 
-from opentelemetry import trace
+from typing import TYPE_CHECKING
+
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+if TYPE_CHECKING:
+    from opentelemetry import trace
 
 NAME = "jobpulse_agent"
 

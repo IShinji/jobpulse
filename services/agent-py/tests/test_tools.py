@@ -14,9 +14,9 @@ def test_search_jobs_ilike_fallback_for_symbols(pg_conn):
 
 
 def test_search_jobs_filters_and_limit(pg_conn):
-    hits = tools.search_jobs(pg_conn, "kafka", source="bytedance", limit=5)
+    hits = tools.search_jobs(pg_conn, "kafka", tools.SearchOptions(source="bytedance", limit=5))
     assert [h["key"] for h in hits] == ["bd:3"]
-    assert len(tools.search_jobs(pg_conn, "engineer", limit=1)) == 1
+    assert len(tools.search_jobs(pg_conn, "engineer", tools.SearchOptions(limit=1))) == 1
 
 
 def test_read_jd(pg_conn):

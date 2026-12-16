@@ -10,7 +10,9 @@ import argparse
 import json
 import os
 import time
+from pathlib import Path
 
+from .sink import write_pg
 from .trends import aggregate, load_backup, make_spark
 
 
@@ -39,9 +41,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.parquet:
         agg.write.mode("overwrite").parquet(a.parquet)
     if a.pg:
-        from .sink import write_pg
-
-        write_pg(os.environ["DATABASE_URL"], rows, a.source or os.path.basename(a.backup))
+        write_pg(os.environ["DATABASE_URL"], rows, a.source or Path(a.backup).name)
     t4 = time.perf_counter()
     spark.stop()
     print(

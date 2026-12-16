@@ -34,7 +34,10 @@ def main():
         q = rng.standard_normal(d, dtype=np.float32)
         for name, fn in [
             ("numpy", lambda data=data, q=q: np_topk(data, q)),
-            ("simcore.scalar(py)", lambda data=data, q=q: simcore.topk(data, q, 10, backend="scalar")),
+            (
+                "simcore.scalar(py)",
+                lambda data=data, q=q: simcore.topk(data, q, 10, backend="scalar"),
+            ),
             ("simcore.neon(py)", lambda data=data, q=q: simcore.topk(data, q, 10, backend="neon")),
         ]:
             b, m = best_us(fn)
@@ -69,7 +72,10 @@ def main():
                 acc[b] += 1 if (h >> b) & 1 else -1
         return sum(1 << b for b in range(64) if acc[b] > 0)
 
-    for name, fn in [("pure-python", py_simhash), ("simcore(py)", lambda: simcore.simhash_text(text))]:
+    for name, fn in [
+        ("pure-python", py_simhash),
+        ("simcore(py)", lambda: simcore.simhash_text(text)),
+    ]:
         b, m = best_us(fn, reps=200)
         print(f"simhash 400 words {name:20s} min={b:9.1f}us median={m:9.1f}us")
 

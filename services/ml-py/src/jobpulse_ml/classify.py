@@ -39,35 +39,46 @@ _TITLE_RULES: list[tuple[str, str]] = [
     ),
     (
         "other",
-        r"产品经理|产品实习生|产品设计|运营|销售|\bbd\b|商务|招聘|猎聘|设计师|交互设计|pmo|财务"
-        r"|供应链|租赁|公共事务|解决方案|经营分析|战略|赋能|评测|manager|sales|marketing"
-        r"|account|operations(?! engineer)|technician|logistics|partnership|specialist"
-        r"|communications|solutions engineer|project intern|\blead\b|hardware|硬件",
+        (
+            r"产品经理|产品实习生|产品设计|运营|销售|\bbd\b|商务|招聘|猎聘|设计师|交互设计|pmo|财务"
+            r"|供应链|租赁|公共事务|解决方案|经营分析|战略|赋能|评测|manager|sales|marketing"
+            r"|account|operations(?! engineer)|technician|logistics|partnership|specialist"
+            r"|communications|solutions engineer|project intern|\blead\b|hardware|硬件"
+        ),
     ),
     ("data", r"数据科学|数据分析|data scien|data analy"),
     ("qa", r"\bqa\b|quality assurance|\btest(ing)?\b|\bsdet\b|测试|质量"),
     ("security", r"secur|安全|privacy|隐私|penetration|red team"),
     (
         "sre",
-        r"site reliability|\bsre\b|devops|运维|infrastructure engineer|cloud engineer"
-        r"|network engineer|production engineer|datacenter operations|交付工程师|云迁移|aiops",
+        (
+            r"site reliability|\bsre\b|devops|运维|infrastructure engineer|cloud engineer"
+            r"|network engineer|production engineer|datacenter operations|交付工程师|云迁移|aiops"
+        ),
     ),
     (
         "ml",
-        r"machine learning|\bml\b|deep learning|算法|algorithm|recommend|推荐|大模型|aigc|多模态"
-        r"|computer vision|\bnlp\b|\bllm\b|perception|agentic|ai infra",
+        (
+            r"machine learning|\bml\b|deep learning|算法|algorithm|recommend|推荐"
+            r"|大模型|aigc|多模态"
+            r"|computer vision|\bnlp\b|\bllm\b|perception|agentic|ai infra"
+        ),
     ),
     (
         "data",
-        r"data engineer|数据|data platform|data warehouse|analytics engineer|\bbi\b"
-        r"|big data|\betl\b",
+        (
+            r"data engineer|数据|data platform|data warehouse|analytics engineer|\bbi\b"
+            r"|big data|\betl\b"
+        ),
     ),
     ("client", r"\bios\b|android|mobile|移动|客户端|client|flutter|desktop|鸿蒙|harmony"),
     ("frontend", r"front[- ]?end|前端|\bweb\b|\bui\b|react|全栈|full[- ]?stack"),
     (
         "backend",
-        r"back[- ]?end|后端|服务端|server|distributed|分布式|\bapi\b|platform engineer"
-        r"|infrastructure|基础架构|架构",
+        (
+            r"back[- ]?end|后端|服务端|server|distributed|分布式|\bapi\b|platform engineer"
+            r"|infrastructure|基础架构|架构"
+        ),
     ),
 ]
 
@@ -92,7 +103,7 @@ _BODY_KW: dict[str, list[str]] = {
     "qa": ["test automation", "test case", "测试"],
 }
 
-_TITLE_RE = [(c, re.compile(p, re.I)) for c, p in _TITLE_RULES]
+_TITLE_RE = [(c, re.compile(p, re.IGNORECASE)) for c, p in _TITLE_RULES]
 
 
 def _kw_count(text: str, kw: str) -> int:

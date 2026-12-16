@@ -10,15 +10,18 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from opentelemetry import trace
 
-from . import tools as T
-from .llm import LLMClient, ToolCall
+from . import tools
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
+    from .llm import LLMClient, ToolCall
 
 SYSTEM = (
     "你是 JobPulse 求职助手。先规划，再调用工具检索岗位、读 JD、查技能趋势，最后汇总。"
@@ -62,11 +65,22 @@ class RunResult:
     pending: PendingAction | None = None
 
 
+def _search_jobs_tool(conn) -> Callable[..., Any]:
+    """面向模型的 search_jobs：只暴露 query / source / city / limit，检索模式固定为关键词。"""
+
+    def search_jobs(
+        query: str, source: str | None = None, city: str | None = None, limit: int = 10
+    ) -> list[dict[str, Any]]:
+        return tools.search_jobs(conn, query, tools.SearchOptions(source, city, limit))
+
+    return search_jobs
+
+
 def default_toolset(conn) -> dict[str, Callable[..., Any]]:
     return {
-        "search_jobs": partial(T.search_jobs, conn),
-        "read_jd": partial(T.read_jd, conn),
-        "skill_trends": partial(T.skill_trends, conn),
+        "search_jobs": _search_jobs_tool(conn),
+        "read_jd": partial(tools.read_jd, conn),
+        "skill_trends": partial(tools.skill_trends, conn),
     }
 
 
@@ -77,26 +91,36 @@ def _collect_jobs(result: Any, seen: dict[str, str]) -> None:
             seen.setdefault(it["key"], it["url"])
 
 
+@dataclass(frozen=True)
+class AgentOptions:
+    """Agent 的可选项（都有默认值，默认行为不变）。"""
+
+    specs: list[dict[str, Any]] | None = None
+    max_steps: int = 8
+    tracer: trace.Tracer | None = None
+    confirm_tools: Iterable[str] = ()
+    token_budget: int | None = None
+
+
 class Agent:
     def __init__(
         self,
         llm: LLMClient,
         toolset: dict[str, Callable[..., Any]],
-        specs: list[dict[str, Any]] | None = None,
-        max_steps: int = 8,
-        tracer: trace.Tracer | None = None,
-        confirm_tools: Iterable[str] = (),
-        token_budget: int | None = None,
+        options: AgentOptions | None = None,
     ):
+        opts = options or AgentOptions()
         self.llm = llm
         self.toolset = toolset
         self.specs = (
-            specs if specs is not None else [s for s in T.TOOL_SPECS if s["name"] in toolset]
+            opts.specs
+            if opts.specs is not None
+            else [s for s in tools.TOOL_SPECS if s["name"] in toolset]
         )
-        self.max_steps = max_steps
-        self.tracer = tracer or trace.get_tracer("jobpulse_agent")
-        self.confirm_tools = frozenset(confirm_tools)
-        self.token_budget = token_budget
+        self.max_steps = opts.max_steps
+        self.tracer = opts.tracer or trace.get_tracer("jobpulse_agent")
+        self.confirm_tools = frozenset(opts.confirm_tools)
+        self.token_budget = opts.token_budget
 
     def _call(self, name: str, args: dict[str, Any]) -> Any:
         with self.tracer.start_as_current_span("tool.call") as span:
@@ -127,7 +151,7 @@ class Agent:
         }
         return self._loop(question, state)
 
-    def resume(self, pending: PendingAction, approved: bool) -> RunResult:
+    def resume(self, pending: PendingAction, *, approved: bool) -> RunResult:
         """用户确认（approved=True）后执行写工具并继续；拒绝则回灌拒绝结果，由模型收尾。"""
         state = pending.state
         c = pending.tool_call

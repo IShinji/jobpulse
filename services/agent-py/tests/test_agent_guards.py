@@ -3,11 +3,12 @@
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from test_agent import ScriptedLLM, fake_tools
 
-from jobpulse_agent.agent import Agent, estimate_tokens
+from jobpulse_agent.agent import Agent, AgentOptions, estimate_tokens
 from jobpulse_agent.llm import LLMResponse, ToolCall
 from jobpulse_agent.tracing import memory_tracer
+
+from .test_agent import ScriptedLLM, fake_tools
 
 
 def _tracer():
@@ -34,7 +35,7 @@ def _script():
 
 def test_spans_for_each_llm_turn_and_tool_call():
     tracer, exp = _tracer()
-    Agent(_script(), fake_tools(), tracer=tracer).run("找 Go")
+    Agent(_script(), fake_tools(), AgentOptions(tracer=tracer)).run("找 Go")
     spans = exp.get_finished_spans()
     names = [s.name for s in spans]
     assert names.count("llm.complete") == 2
@@ -53,7 +54,7 @@ def test_spans_for_each_llm_turn_and_tool_call():
 
 def test_memory_tracer_helper():
     tracer, exp = memory_tracer()
-    Agent(_script(), fake_tools(), tracer=tracer).run("x")
+    Agent(_script(), fake_tools(), AgentOptions(tracer=tracer)).run("x")
     assert len(exp.get_finished_spans()) == 5
 
 
@@ -83,7 +84,9 @@ def _write_script():
 
 def test_write_tool_pauses_until_confirmed():
     log = []
-    agent = Agent(_write_script(), _write_tools(log), confirm_tools={"create_subscription"})
+    agent = Agent(
+        _write_script(), _write_tools(log), AgentOptions(confirm_tools={"create_subscription"})
+    )
     res = agent.run("订阅 Go 岗位")
     assert res.stopped_reason == "needs_confirmation"
     assert res.pending.tool_call.name == "create_subscription"
@@ -98,7 +101,7 @@ def test_write_tool_pauses_until_confirmed():
 def test_write_tool_rejected_is_not_executed():
     log = []
     llm = _write_script()
-    agent = Agent(llm, _write_tools(log), confirm_tools={"create_subscription"})
+    agent = Agent(llm, _write_tools(log), AgentOptions(confirm_tools={"create_subscription"}))
     res = agent.resume(agent.run("订阅").pending, approved=False)
     assert log == []
     assert "rejected" in llm.calls[-1]["messages"][-1]["content"]
@@ -110,7 +113,9 @@ def test_token_budget_stops_gracefully():
         LLMResponse(text="", tool_calls=[ToolCall(f"c{i}", "search_jobs", {"query": "go"})])
         for i in range(10)
     ]
-    res = Agent(ScriptedLLM(looping), fake_tools(), token_budget=120).run("找 Go 岗位")
+    res = Agent(ScriptedLLM(looping), fake_tools(), AgentOptions(token_budget=120)).run(
+        "找 Go 岗位"
+    )
     assert res.stopped_reason == "token_budget"
     assert "token" in res.answer
     assert res.tokens_est <= 120

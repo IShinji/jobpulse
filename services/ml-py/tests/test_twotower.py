@@ -3,7 +3,7 @@ from pathlib import Path
 import torch
 from transformers import BertConfig, BertModel
 
-from jobpulse_ml.twotower import TwoTower, info_nce, train_contrastive
+from jobpulse_ml.twotower import TrainConfig, TwoTower, info_nce, train_contrastive
 
 
 def _tiny():
@@ -21,7 +21,7 @@ def _tiny():
 class Tok:
     """字符级假分词器：返回 input_ids / attention_mask。"""
 
-    def __call__(self, texts, padding=True, truncation=True, max_length=16, return_tensors="pt"):
+    def __call__(self, texts, max_length=16, **_kw):
         ids = [[1 + (ord(c) % 48) for c in t[:max_length]] or [1] for t in texts]
         n = max(len(x) for x in ids)
         mask = [[1] * len(x) + [0] * (n - len(x)) for x in ids]
@@ -54,7 +54,9 @@ def test_encode_normalized_and_prefixed():
 def test_training_reduces_loss():
     tt = TwoTower(_tiny(), Tok(), max_length=16)
     pairs = [(f"q{i}{chr(65 + i)}", f"doc {chr(65 + i)} {i}", i) for i in range(8)]
-    hist = train_contrastive(tt, pairs, epochs=15, batch_size=8, lr=1e-2, seed=0, device="cpu")
+    hist = train_contrastive(
+        tt, pairs, TrainConfig(epochs=15, batch_size=8, lr=1e-2, seed=0, device="cpu")
+    )
     assert hist[-1] < hist[0]
 
 
