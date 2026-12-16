@@ -1,0 +1,36 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 警告即错误对**所有配置**生效：Debug / Release / AOT 发布一致。csproj 求值晚于本文件，
+         任何 csproj 写 <TreatWarningsAsErrors>false 都会把这里覆盖掉；lint-windows.sh 用
+         `msbuild -getProperty:TreatWarningsAsErrors` 断言 Debug / Release 两档都是 true。 -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <!-- IDE 风格规则在构建里也出诊断；配合 TreatWarningsAsErrors 即致命。 -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- AnalysisMode=Recommended：基线门禁档。规则取舍只写在这里与 .editorconfig 的选项值里，
+         不使用 NoWarn / WarningsNotAsErrors / SuppressMessage / pragma，也不使用任何 baseline。
+         All 档作为提档评估清单（lint-windows.sh report），不进门禁。 -->
+    <AnalysisMode>Recommended</AnalysisMode>
+    <!-- AOT / trim / single-file 分析器（IL2xxx / IL3xxx）与业务警告同级致命：走 Native AOT 发布的工程必须清零。
+         TrimmerSingleWarn=false：逐站点报，不聚合成一条——聚合会让「只修了一半」看起来像干净。 -->
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- 依赖漏洞审计（NuGet Audit）：mode=all 连传递依赖一起查，level=low 即任何严重度都报；
+         NU1901–NU1904（low / moderate / high / critical）用 WarningsAsErrors 升为致命（不是 NoWarn / 压制）。
+         还原时会联网查漏洞库；审计源不可达时 NU1900 在 TreatWarningsAsErrors 下同样致命（fail-closed，网络类失败 rerun）。 -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+    <!-- 允许在 macOS / Linux 上还原与编译 net*-windows 目标（WinUI 的 XAML 编译仍只能在 Windows 上跑） -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Deterministic>true</Deterministic>
+    <!-- 全部 NuGet 版本集中在 Directory.Packages.props -->
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

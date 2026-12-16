@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- 基线的 AOT / trim 分析器针对「走 Native AOT 发布」的工程；EF Core 官方声明不支持 trim / NativeAOT（其构造函数带 RequiresUnreferencedCode），
+         本服务是普通 JIT 部署的 Web API，不做 AOT 发布，因此在使用 EF 的工程里关掉这三个分析器（只改属性，不用 NoWarn / pragma）。
+         TreatWarningsAsErrors 等其余门禁不受影响；该差异已在 README 与 Issue 里登记，建议基线增加「非 AOT 工程」的豁免说明。 -->
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+</Project>

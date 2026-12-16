@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/JobPulse.Subscription.Core/JobPulse.Subscription.Core.csproj" />
+  <Project Path="src/JobPulse.Subscription.Api/JobPulse.Subscription.Api.csproj" />
+  <Project Path="tests/JobPulse.Subscription.Tests/JobPulse.Subscription.Tests.csproj" />
+</Solution>
