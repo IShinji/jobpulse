@@ -1,0 +1,127 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "JobPulse：从工程基线 renovate 模板起步。GitHub Actions 因账单停摆已改手动触发，没有 CI 可等，所以不自动合并，更新 PR 由人工本地跑 verify-all 后合并。需要在 GitHub 上安装 Renovate App 才会生效。"
+  ],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard"
+  ],
+  "timezone": "America/Los_Angeles",
+  "labels": [
+    "dependencies"
+  ],
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 0,
+  "schedule": [
+    "* 0-3 * * *",
+    "* 11-14 * * *"
+  ],
+  "rebaseWhen": "conflicted",
+  "dependencyDashboardTitle": "Renovate 依赖看板",
+  "dependencyDashboardAutoclose": true,
+  "automerge": false,
+  "minimumReleaseAge": "1 day",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": false,
+    "schedule": [
+      "* 0-3 * * *"
+    ]
+  },
+  "customManagers": [],
+  "packageRules": [
+    {
+      "description": "Python（pip/uv，pyproject）patch/minor 合并为一个 PR",
+      "matchManagers": [
+        "pep621",
+        "pip_requirements"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Python 依赖 (patch/minor)",
+      "groupSlug": "python-minor-patch"
+    },
+    {
+      "description": "Go modules patch/minor 合并为一个 PR",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Go 依赖 (patch/minor)",
+      "groupSlug": "go-minor-patch"
+    },
+    {
+      "description": "Rust（cargo）patch/minor 合并为一个 PR",
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Rust 依赖 (patch/minor)",
+      "groupSlug": "rust-minor-patch"
+    },
+    {
+      "description": "Java（Gradle）patch/minor 合并为一个 PR",
+      "matchManagers": [
+        "gradle",
+        "gradle-wrapper"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Java 依赖 (patch/minor)",
+      "groupSlug": "java-minor-patch"
+    },
+    {
+      "description": ".NET（NuGet）patch/minor 合并为一个 PR",
+      "matchManagers": [
+        "nuget"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": ".NET 依赖 (patch/minor)",
+      "groupSlug": "dotnet-minor-patch"
+    },
+    {
+      "description": "Web（npm/bun）patch/minor 合并为一个 PR",
+      "matchManagers": [
+        "npm",
+        "bun"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Web 依赖 (patch/minor)",
+      "groupSlug": "web-minor-patch"
+    },
+    {
+      "description": "GitHub Actions 合并为一个 PR，固定到提交哈希（workflow 现为手动触发，保留依赖跟踪）",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "pinDigests": true,
+      "groupName": "GitHub Actions",
+      "groupSlug": "github-actions"
+    },
+    {
+      "description": "所有 major 升级不自动合并，人工评估破坏性变更",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    }
+  ]
+}
