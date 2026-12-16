@@ -1,4 +1,5 @@
 import datetime as dt
+import importlib
 
 from jobpulse_spark import rules
 from jobpulse_spark.trends import aggregate, load_backup, week_starts
@@ -7,7 +8,8 @@ W1, W2, W3 = dt.date(2026, 11, 2), dt.date(2026, 11, 9), dt.date(2026, 11, 16)
 
 
 def test_rules_reuse_ml_py_dictionary():
-    from jobpulse_ml import classify, skills
+    classify = importlib.import_module("jobpulse_ml.classify")
+    skills = importlib.import_module("jobpulse_ml.skills")
 
     assert rules.extract_skills is skills.extract_skills
     assert rules.classify is classify.classify

@@ -11,19 +11,19 @@ import sqlite3
 from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession
-from pyspark.sql import functions as F
-from pyspark.sql import types as T
+from pyspark.sql import functions as sf
+from pyspark.sql import types as st
 
 from . import rules
 
-JOB_SCHEMA = T.StructType(
+JOB_SCHEMA = st.StructType(
     [
-        T.StructField("key", T.StringType(), False),
-        T.StructField("source", T.StringType()),
-        T.StructField("title", T.StringType()),
-        T.StructField("body", T.StringType()),
-        T.StructField("first_seen", T.StringType()),
-        T.StructField("last_seen", T.StringType()),
+        st.StructField("key", st.StringType(), nullable=False),
+        st.StructField("source", st.StringType()),
+        st.StructField("title", st.StringType()),
+        st.StructField("body", st.StringType()),
+        st.StructField("first_seen", st.StringType()),
+        st.StructField("last_seen", st.StringType()),
     ]
 )
 
@@ -49,7 +49,7 @@ def make_spark(
 def _parse(ts: str | None) -> dt.datetime | None:
     if not ts:
         return None
-    return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    return dt.datetime.fromisoformat(ts)
 
 
 def week_starts(first_seen: str | None, last_seen: str | None) -> list[dt.date]:
@@ -97,47 +97,47 @@ def load_backup(spark: SparkSession, db: Path | str, num_slices: int = 16) -> Da
     return spark.createDataFrame(spark.sparkContext.parallelize(rows, num_slices), JOB_SCHEMA)
 
 
-_TAG = T.StructType(
+_TAG = st.StructType(
     [
-        T.StructField("direction", T.StringType()),
-        T.StructField("skills", T.ArrayType(T.StringType())),
+        st.StructField("direction", st.StringType()),
+        st.StructField("skills", st.ArrayType(st.StringType())),
     ]
 )
 
 
-@F.udf(returnType=_TAG)
+@sf.udf(returnType=_TAG)
 def _tag_udf(title, body):
     d, s = rules.tag(title, body)
     return (d, s)
 
 
 def aggregate(jobs: DataFrame) -> DataFrame:
-    fs = F.to_timestamp("first_seen")
-    ls = F.coalesce(F.to_timestamp("last_seen"), fs)
-    first_week = F.to_date(F.date_trunc("week", fs))
-    last_week = F.to_date(F.date_trunc("week", ls))
+    fs = sf.to_timestamp("first_seen")
+    ls = sf.coalesce(sf.to_timestamp("last_seen"), fs)
+    first_week = sf.to_date(sf.date_trunc("week", fs))
+    last_week = sf.to_date(sf.date_trunc("week", ls))
     tagged = (
         jobs.where(fs.isNotNull())
         .select(
             "key",
             _tag_udf("title", "body").alias("t"),
             first_week.alias("first_week"),
-            F.sequence(first_week, last_week, F.expr("INTERVAL 1 WEEK")).alias("weeks"),
+            sf.sequence(first_week, last_week, sf.expr("INTERVAL 1 WEEK")).alias("weeks"),
         )
         .select(
             "key",
-            F.col("t.direction").alias("direction"),
-            F.explode("t.skills").alias("skill"),
+            sf.col("t.direction").alias("direction"),
+            sf.explode("t.skills").alias("skill"),
             "first_week",
             "weeks",
         )
     )
     return (
-        tagged.select("skill", "direction", "first_week", F.explode("weeks").alias("week"))
+        tagged.select("skill", "direction", "first_week", sf.explode("weeks").alias("week"))
         .groupBy("week", "skill", "direction")
         .agg(
-            F.sum((F.col("week") == F.col("first_week")).cast("int")).alias("new_jobs"),
-            F.count(F.lit(1)).alias("active_jobs"),
+            sf.sum((sf.col("week") == sf.col("first_week")).cast("int")).alias("new_jobs"),
+            sf.count(sf.lit(1)).alias("active_jobs"),
         )
         .orderBy("week", "skill", "direction")
     )
