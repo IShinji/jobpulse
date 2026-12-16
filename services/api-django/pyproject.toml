@@ -1,0 +1,20 @@
+[project]
+name = "jobpulse-api-django"
+version = "0.1.0"
+description = "JobPulse 补课服务：用 Django + DRF 重写 /api/trends（只读），并带 Celery 重试退避任务"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "django==6.1.4",
+  "djangorestframework==3.18.3",
+  "celery[redis]==5.7.0",
+  "psycopg[binary]==3.3.2",
+  "gunicorn==27.0.1",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "pytest-django==4.14.0"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+testpaths = ["tests"]
+pythonpath = ["."]
