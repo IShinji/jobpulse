@@ -12,10 +12,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
 
 	"github.com/IShinji/jobpulse/services/collector-go/internal/adapter"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/config"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/events"
+	"github.com/IShinji/jobpulse/services/collector-go/internal/gwclient"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/kafkax"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/lease"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/ratelimit"
@@ -66,6 +68,17 @@ func run() error {
 		ratelimit.New(rdb, config.Float("RATE_CAPACITY", 2), config.Float("RATE_PER_SEC", 0.5)),
 		store.New(db), events.NewOutbox(db, prod, config.Get("EVENTS_TOPIC", "jobpulse.job_changed"))).
 		WithSnapshots(events.NewSnapshots(prod, config.Get("SNAPSHOTS_TOPIC", "jobpulse.job_snapshots")))
+	// GATEWAY_URL 为空（默认）= 不经网关，行为与接线前完全一致；设置后才启用 gwclient。
+	if gw := config.Get("GATEWAY_URL", ""); gw != "" {
+		w.WithGateway(gwclient.New(gwclient.Config{
+			BaseURL:        gw,
+			AttemptTimeout: config.Duration("GATEWAY_ATTEMPT_TIMEOUT", 2*time.Second),
+			Budget:         config.Duration("GATEWAY_BUDGET", 10*time.Second),
+			MaxAttempts:    int(config.Float("GATEWAY_MAX_ATTEMPTS", 3)),
+			Tracer:         otel.GetTracerProvider(),
+		}))
+		slog.Info("已启用 gateway 写入", "url", gw)
+	}
 	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers),
 		kgo.ConsumerGroup(config.Get("CONSUMER_GROUP", "collector-workers")),
 		kgo.ConsumeTopics(config.Get("TASKS_TOPIC", "collector.tasks")),

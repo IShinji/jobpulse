@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/IShinji/jobpulse/services/collector-go/internal/adapter"
+	"github.com/IShinji/jobpulse/services/collector-go/internal/gwclient"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/lease"
 	"github.com/IShinji/jobpulse/services/collector-go/internal/model"
 )
@@ -45,6 +46,11 @@ type SnapshotPublisher interface {
 	Publish(ctx context.Context, jobs []model.Job, now time.Time) error
 }
 
+// GatewayPoster 把一页岗位同步写到 gateway-go（POST /v1/jobs）；超时/重试/traceparent 由 gwclient 负责。
+type GatewayPoster interface {
+	PostJobs(ctx context.Context, jobs []gwclient.Job) (gwclient.Result, error)
+}
+
 type Config struct {
 	Owner    string
 	LeaseTTL time.Duration
@@ -63,6 +69,7 @@ type Worker struct {
 	store    Store
 	flusher  Flusher
 	snaps    SnapshotPublisher
+	gateway  GatewayPoster
 	sleep    func(context.Context, time.Duration) error
 	now      func() time.Time
 }
@@ -81,6 +88,20 @@ func New(cfg Config, adapters map[string]adapter.Adapter, l Leaser, lim Limiter,
 func (w *Worker) WithSnapshots(p SnapshotPublisher) *Worker {
 	w.snaps = p
 	return w
+}
+
+// WithGateway 启用经 gateway-go 的同步写入；不调用则不发（默认，行为与接线前一致）。
+func (w *Worker) WithGateway(g GatewayPoster) *Worker {
+	w.gateway = g
+	return w
+}
+
+func toGatewayJobs(jobs []model.Job) []gwclient.Job {
+	out := make([]gwclient.Job, len(jobs))
+	for i, j := range jobs {
+		out[i] = gwclient.Job{Key: j.Key(), Source: j.Source, SourceJobID: j.SourceJobID, Title: j.Title, URL: j.URL}
+	}
+	return out
 }
 
 func sleepCtx(ctx context.Context, d time.Duration) error {
@@ -183,6 +204,14 @@ func (w *Worker) Process(ctx context.Context, t model.Task) error {
 	if w.snaps != nil && len(p.Jobs) > 0 {
 		if err := w.snaps.Publish(ctx, p.Jobs, now); err != nil {
 			slog.Warn("发布岗位快照失败，等下一轮抓取补发", "task", t.Key(), "err", err)
+		}
+	}
+	// 网关是附加的同步写入路径：失败（含重试耗尽）只告警，不让任务失败；Kafka 路径不受影响。
+	if w.gateway != nil && len(p.Jobs) > 0 {
+		if res, err := w.gateway.PostJobs(ctx, toGatewayJobs(p.Jobs)); err != nil {
+			slog.Warn("写入 gateway 失败，下一轮抓取会再发", "task", t.Key(), "err", err)
+		} else {
+			slog.Info("已写入 gateway", "task", t.Key(), "accepted", res.Accepted, "duplicates", res.Duplicates, "attempts", res.Attempts)
 		}
 	}
 	slog.Info("任务完成", "task", t.Key(), "token", l.Token, "jobs", len(p.Jobs), "changes", n)

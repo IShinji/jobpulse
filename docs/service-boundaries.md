@@ -6,7 +6,7 @@
 读了各服务 README 与代码后的真实情况：gateway-go / gateway-rs 的调用方目前只有压测器 `cmd/loadgen` 与集成测试，
 collector-go 现在直接写 Kafka（`internal/events`），没有同步 HTTP 调用别的自有服务。网关本来就是为“采集端批量写入”设计的入口
 （`services/gateway-go/README.md`），所以本次**新增**一条 collector-go → gateway-go 的同步写入路径：`services/collector-go/internal/gwclient`。
-它是可选路径：worker 还没有切过去，生产路径仍是直连 Kafka（未接线，是后续工作）。不选 gateway-rs，因为 Rust 版与 Go 版接口一致，选一个即可；
+它是可选路径：worker 已接线（`worker.WithGateway`），由环境变量 `GATEWAY_URL` 开关，**默认为空 = 关闭**，行为与接线前一致，仍直连 Kafka；设置后每页岗位在写库成功后额外同步 POST 到网关。不选 gateway-rs，因为 Rust 版与 Go 版接口一致，选一个即可；
 agent-py 走 stdio MCP 与 Postgres，与这两者无同步调用。
 
 ## 契约
@@ -40,7 +40,16 @@ agent-py 走 stdio MCP 与 Postgres，与这两者无同步调用。
 | Kafka 写失败 | 收到 503，退避重试 | 不记入去重表，下次可重写 |
 | 响应丢失 | 重试，得到 duplicates | 去重窗口内不重复写 |
 | 请求非法 | 400 立即返回 | 无副作用 |
-调用方拿到错误后怎么办（丢弃/重新排队）由 worker 接线时决定，目前未实现。
+worker 拿到错误（重试耗尽或 4xx）时只记 warn，不使任务失败、不重新排队（Kafka 路径已写入；下一轮抓取会再发整页）。
+
+## worker 配置（环境变量）
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `GATEWAY_URL` | 空（关闭） | 网关根地址，如 `http://gateway.example.org:8080`；回退 = 清空该变量 |
+| `GATEWAY_ATTEMPT_TIMEOUT` | 2s | 单次尝试超时 |
+| `GATEWAY_BUDGET` | 10s | 总预算 |
+| `GATEWAY_MAX_ATTEMPTS` | 3 | 含首次 |
+测试：`internal/worker/gateway_test.go`（httptest 假网关：慢响应超时重试、503 重试耗尽不致任务失败、400 不重试、traceparent 到达、写库失败不发网关）。
 
 ## 链路追踪
 OpenTelemetry Go（`go.opentelemetry.io/otel` v1.48.0，2026-12-15 `go get @latest` 取得）。客户端每次提交一个 `gateway.PostJobs` span，
@@ -56,4 +65,4 @@ OpenTelemetry Go（`go.opentelemetry.io/otel` v1.48.0，2026-12-15 `go get @late
 - Go 暂无 dev-baseline 平台：沿用 `go vet` + `gofmt`，不使用压制注释。
 
 ## 未测 / 未做
-没有压测数字，不写性能结论；worker 未接线；未做 OTLP 导出、熔断。
+没有压测数字，不写性能结论；worker 接线已有单测，但未在真实 Kafka+网关环境端到端跑过；未做 OTLP 导出、熔断。
