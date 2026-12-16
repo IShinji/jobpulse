@@ -24,6 +24,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.kafka:spring-kafka")
+    // RocketMQ 客户端（profile=rocketmq 才启用）；5.5.1 = Maven Central 最新稳定版，2026-12-15 查询
+    implementation("org.apache.rocketmq:rocketmq-client:5.5.1")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17")
     implementation("com.google.protobuf:protobuf-java:$protobufVersion")
     // MyBatis-Plus 持久层（profile=mybatis 才启用，见 docs/mybatis-vs-jpa.md）；3.5.19 = Maven Central 最新稳定版，2026-11-30 发布

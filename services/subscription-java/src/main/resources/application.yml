@@ -56,3 +56,6 @@ jobpulse:
     # base64 解码后为 "dev-only-field-key-not-secret-00"。
     keys: ${FIELD_KEYS:dev:ZGV2LW9ubHktZmllbGQta2V5LW5vdC1zZWNyZXQtMDA=}
     active-key-id: ${FIELD_ACTIVE_KEY_ID:dev}
+  rocketmq:
+    # 仅 profile=rocketmq 使用
+    name-server: ${ROCKETMQ_NAMESRV:localhost:9876}
