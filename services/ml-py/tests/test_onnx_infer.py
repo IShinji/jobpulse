@@ -1,18 +1,20 @@
+import importlib
+
 import numpy as np
 import pytest
 
 pytest.importorskip("onnxruntime")
 
-from test_twotower import Tok, _tiny  # noqa: E402
-
-from jobpulse_ml.onnx_infer import (  # noqa: E402
-    OrtEncoder,
-    cosine_agreement,
-    export_encoder,
-    latency_stats,
-    quantize_int8,
-)
-from jobpulse_ml.twotower import TwoTower  # noqa: E402
+_tt = importlib.import_module("test_twotower")
+_oi = importlib.import_module("jobpulse_ml.onnx_infer")
+Tok = _tt.Tok
+_tiny = _tt._tiny
+OrtEncoder = _oi.OrtEncoder
+cosine_agreement = _oi.cosine_agreement
+export_encoder = _oi.export_encoder
+latency_stats = _oi.latency_stats
+quantize_int8 = _oi.quantize_int8
+TwoTower = importlib.import_module("jobpulse_ml.twotower").TwoTower
 
 TEXTS = ["backend engineer go", "前端 react", "a", "data platform spark flink"]
 
