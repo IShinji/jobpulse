@@ -32,11 +32,13 @@ if have uv; then
     PY_DIR="../../$d" bash scripts/baseline/lint-python.sh check
     record "lint-python $d" $?
   done
-  # 存量（Issue #54 逐项列出）：scripts/import-jobwatch 的 INP001（目录名含连字符，不能加 __init__.py）；
-  # 各服务 pyproject 的 ruff 配置是 select=E,F,I,B,UP 小集合，对照基线 select=ALL 的存量只统计、不拦。
+  # agent-py / batch-spark / simcore-cpp 已 extend 基线，上面的 check 即门禁（失败即失败）。
+  # 存量（Issue #54）：scripts/import-jobwatch 的 INP001（目录名含连字符，不能加 __init__.py）；
+  # ml-py 的 pyproject 仍是 select=E,F,I,B,UP 小集合，对照基线 select=ALL 还剩 8 条（S311、S603、PLR0915、NPY002，
+  # 见 Issue #54 评论），只统计、不拦；清零后改 extend 基线并从这里移除。
   step "python 存量统计（不拦截，见 Issue #54）"
   PY_DIR="../../scripts/import-jobwatch" bash scripts/baseline/lint-python.sh count 2>&1 | tail -5 || true
-  for d in services/agent-py services/batch-spark services/ml-py services/simcore-cpp; do
+  for d in services/ml-py; do
     echo "-- $d 对照基线 ruff.toml 的违规总数："
     uvx ruff@0.17.6 check --no-fix --config scripts/baseline/ruff.toml --statistics "$d" 2>&1 | grep -E "^Found|All checks" || true
   done
