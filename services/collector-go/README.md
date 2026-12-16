@@ -48,3 +48,6 @@ make up && make collector-test-integration && make down
 - Greenhouse 只有 1 页；多页来源的“抓全才标下线”需要跨页汇总（尚未实现，多页适配器应返回 `Complete=false`）。
 - lease 被占时任务直接提交跳过，依赖下一轮调度补抓。
 - 尚未实现 robots.txt 检查。
+
+## 调用 gateway-go（Issue #43）
+`internal/gwclient`：带单次超时、总预算、退避重试与 traceparent 透传的 HTTP 客户端，契约 `contracts/openapi/gateway-ingest.yaml`。尚未接入 worker。设计与测试见 `docs/service-boundaries.md`；边界集成测试用 `-tags boundary`。

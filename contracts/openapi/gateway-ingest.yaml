@@ -1,0 +1,79 @@
+openapi: 3.1.0
+info:
+  title: JobPulse ingestion gateway
+  version: 1.0.0
+  description: >
+    gateway-go / gateway-rs 共同实现的写入接口。Job 的字段与 contracts/proto/jobpulse/v1/job.proto 一致
+    （JSON 用 proto 原始 snake_case 字段名）。调用方：collector-go 的 internal/gwclient。
+servers:
+  - url: http://gateway.example.org:8080
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      responses:
+        "200": { description: ok }
+  /v1/jobs:
+    post:
+      operationId: ingestJobs
+      summary: 批量写入岗位
+      description: >
+        按 key 幂等：同一 key 在去重窗口（DEDUP_TTL_SECS，默认 60s）内重复提交会被计入 duplicates 而不再写下游。
+        所以调用方可以在超时、429、502/503/504 后原样重试。去重窗口之外的重复由下游按 key 与内容哈希消费。
+        请求头 traceparent（W3C Trace Context）可选；有则网关延续该 trace。
+      parameters:
+        - { name: traceparent, in: header, required: false, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IngestRequest" }
+      responses:
+        "200":
+          description: 已接收
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IngestResponse" }
+        "400": { description: 校验失败（不可重试）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "413": { description: 请求体过大（不可重试） }
+        "429": { description: 超过 source 限流（可重试，需退避） }
+        "503": { description: 写下游失败或超时（可重试） }
+components:
+  schemas:
+    Job:
+      type: object
+      required: [key, source, source_job_id, title]
+      description: key 必须等于 source:source_job_id。
+      properties:
+        key: { type: string }
+        source: { type: string }
+        source_job_id: { type: string }
+        title: { type: string }
+        code: { type: string }
+        cities: { type: array, items: { type: string } }
+        state: { type: string }
+        country: { type: string }
+        category: { type: string }
+        recruit_type: { type: string }
+        description: { type: string }
+        requirement: { type: string }
+        url: { type: string }
+        published_at: { type: string }
+        first_seen_at: { type: string }
+        last_seen_at: { type: string }
+        online: { type: boolean }
+    IngestRequest:
+      type: object
+      required: [jobs]
+      properties:
+        jobs: { type: array, minItems: 1, maxItems: 500, items: { $ref: "#/components/schemas/Job" } }
+    IngestResponse:
+      type: object
+      required: [accepted, duplicates]
+      properties:
+        accepted: { type: integer }
+        duplicates: { type: integer }
+    Error:
+      type: object
+      properties:
+        error: { type: string }

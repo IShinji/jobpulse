@@ -40,11 +40,12 @@ type Sink interface {
 }
 
 type Config struct {
-	MaxBatch   int           // 每批最多条数
-	MaxBody    int64         // 请求体上限（字节），0 = 8 MiB
-	DedupTTL   time.Duration // 0 = 不去重（批内仍去重）
-	RatePerSec float64       // 每个 source 每秒条数，0 = 不限流
-	Burst      float64
+	MaxBatch    int           // 每批最多条数
+	MaxBody     int64         // 请求体上限（字节），0 = 8 MiB
+	DedupTTL    time.Duration // 0 = 不去重（批内仍去重）
+	RatePerSec  float64       // 每个 source 每秒条数，0 = 不限流
+	Burst       float64
+	SinkTimeout time.Duration // 写 Sink 的超时，0 = 5s；超时返回 503（可重试）
 }
 
 type bucket struct {
@@ -66,6 +67,9 @@ type Gateway struct {
 func New(cfg Config, sink Sink) *Gateway {
 	if cfg.MaxBatch <= 0 {
 		cfg.MaxBatch = 500
+	}
+	if cfg.SinkTimeout <= 0 {
+		cfg.SinkTimeout = 5 * time.Second
 	}
 	if cfg.MaxBody <= 0 {
 		cfg.MaxBody = 8 << 20
@@ -153,7 +157,10 @@ func (g *Gateway) ingest(w http.ResponseWriter, r *http.Request) {
 	g.mu.Unlock()
 
 	if len(recs) > 0 {
-		if err := g.sink.Send(r.Context(), recs); err != nil {
+		sctx, cancel := context.WithTimeout(r.Context(), g.cfg.SinkTimeout)
+		err := g.sink.Send(sctx, recs)
+		cancel()
+		if err != nil {
 			fail(w, http.StatusServiceUnavailable, "写 Kafka 失败: "+err.Error())
 			return
 		}
