@@ -1,0 +1,134 @@
+root = true
+
+[*.cs]
+charset = utf-8
+indent_style = space
+indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+
+# ---- 代码风格偏好（基线默认值）：只设选项值，不设严重度，严重度由 AnalysisMode 决定 ----
+csharp_style_namespace_declarations = file_scoped
+csharp_style_var_for_built_in_types = true
+csharp_style_var_when_type_is_apparent = true
+csharp_style_var_elsewhere = true
+csharp_style_expression_bodied_methods = when_on_single_line
+csharp_style_expression_bodied_constructors = false
+csharp_style_expression_bodied_local_functions = when_on_single_line
+csharp_style_expression_bodied_properties = true
+csharp_style_expression_bodied_accessors = true
+csharp_style_expression_bodied_operators = when_on_single_line
+csharp_style_expression_bodied_lambdas = true
+csharp_style_prefer_primary_constructors = false
+csharp_style_unused_value_expression_statement_preference = discard_variable
+csharp_style_unused_value_assignment_preference = discard_variable
+
+# ---- AnalysisMode=Recommended 的规则取舍（只写选项值，不用 NoWarn / pragma / SuppressMessage） ----
+# IDE0046（if 可简化为条件表达式）：纯风格建议，Recommended 档会把它升成 warning（致命）；本仓库明确不上调风格建议，保持 Default 档原状（silent，format --severity info 也不报）。
+dotnet_diagnostic.IDE0046.severity = silent
+# IDE0005（多余 using）：Recommended 档会把它升成 warning，但在构建里启用它要求 GenerateDocumentationFile=true（会引出 CS1591
+# 全量 XML 文档告警，超出本次范围）；保持 Default 档原状（silent）。
+dotnet_diagnostic.IDE0005.severity = silent
+# IDE0055（格式）：Recommended 档会把它升成 warning，于是自托管 Windows runner（Git for Windows 的 autocrlf 检出）上的
+# App / Core 编译会因行尾 / 换行差异报格式致命（CI 实测 15 条）；格式一档统一由容器池 `check` 的
+# `dotnet format whitespace <解决方案> --verify-no-changes` 对全解决方案强制（见 lint-windows.sh check-app 分支注释），
+# 所以构建里保持 Default 档原状（silent）。
+dotnet_diagnostic.IDE0055.severity = silent
+# CA1708：仅当 proto 生成命名空间与手写命名空间只差大小写时，项目可在自己的 .editorconfig 覆盖层里设为 none 并写明理由。
+
+# ---- 安全类诊断升为 error（零压制零 baseline；新增前需实测零违规） ----
+dotnet_diagnostic.CA2100.severity = error
+dotnet_diagnostic.CA5350.severity = error
+dotnet_diagnostic.CA5351.severity = error
+dotnet_diagnostic.CA5359.severity = error
+dotnet_diagnostic.CA5364.severity = error
+dotnet_diagnostic.CA5386.severity = error
+dotnet_diagnostic.CA5379.severity = error
+dotnet_diagnostic.CA5394.severity = error
+dotnet_diagnostic.CA3075.severity = error
+dotnet_diagnostic.CA3077.severity = error
+dotnet_diagnostic.CA2326.severity = error
+dotnet_diagnostic.CA2327.severity = error
+dotnet_diagnostic.CA2328.severity = error
+dotnet_diagnostic.CA2329.severity = error
+dotnet_diagnostic.CA2330.severity = error
+dotnet_diagnostic.CA5397.severity = error
+dotnet_diagnostic.CA5398.severity = error
+dotnet_diagnostic.CA5387.severity = error
+dotnet_diagnostic.CA5388.severity = error
+dotnet_diagnostic.CA5390.severity = error
+dotnet_diagnostic.CA5399.severity = error
+dotnet_diagnostic.CA5400.severity = error
+dotnet_diagnostic.CA5401.severity = error
+dotnet_diagnostic.CA5402.severity = error
+dotnet_diagnostic.CA5403.severity = error
+dotnet_diagnostic.CA5361.severity = error
+dotnet_diagnostic.CA5362.severity = error
+dotnet_diagnostic.CA5363.severity = error
+dotnet_diagnostic.CA5365.severity = error
+dotnet_diagnostic.CA5366.severity = error
+dotnet_diagnostic.CA5367.severity = error
+dotnet_diagnostic.CA5368.severity = error
+dotnet_diagnostic.CA5369.severity = error
+dotnet_diagnostic.CA5370.severity = error
+dotnet_diagnostic.CA5371.severity = error
+dotnet_diagnostic.CA5372.severity = error
+dotnet_diagnostic.CA5373.severity = error
+dotnet_diagnostic.CA5374.severity = error
+dotnet_diagnostic.CA5375.severity = error
+dotnet_diagnostic.CA5376.severity = error
+dotnet_diagnostic.CA5377.severity = error
+dotnet_diagnostic.CA5378.severity = error
+dotnet_diagnostic.CA5380.severity = error
+dotnet_diagnostic.CA5381.severity = error
+dotnet_diagnostic.CA5382.severity = error
+dotnet_diagnostic.CA5383.severity = error
+dotnet_diagnostic.CA5384.severity = error
+dotnet_diagnostic.CA5385.severity = error
+dotnet_diagnostic.CA5389.severity = error
+dotnet_diagnostic.CA5391.severity = error
+dotnet_diagnostic.CA5395.severity = error
+dotnet_diagnostic.CA5396.severity = error
+dotnet_diagnostic.CA2300.severity = error
+dotnet_diagnostic.CA2301.severity = error
+dotnet_diagnostic.CA2302.severity = error
+dotnet_diagnostic.CA2305.severity = error
+dotnet_diagnostic.CA2310.severity = error
+dotnet_diagnostic.CA2311.severity = error
+dotnet_diagnostic.CA2312.severity = error
+dotnet_diagnostic.CA2315.severity = error
+dotnet_diagnostic.CA2321.severity = error
+dotnet_diagnostic.CA2322.severity = error
+dotnet_diagnostic.CA3001.severity = error
+dotnet_diagnostic.CA3002.severity = error
+dotnet_diagnostic.CA3003.severity = error
+dotnet_diagnostic.CA3004.severity = error
+dotnet_diagnostic.CA3005.severity = error
+dotnet_diagnostic.CA3006.severity = error
+dotnet_diagnostic.CA3007.severity = error
+dotnet_diagnostic.CA3008.severity = error
+dotnet_diagnostic.CA3009.severity = error
+dotnet_diagnostic.CA3010.severity = error
+dotnet_diagnostic.CA3011.severity = error
+dotnet_diagnostic.CA3012.severity = error
+dotnet_diagnostic.CA3061.severity = error
+dotnet_diagnostic.CA3147.severity = error
+dotnet_diagnostic.CA2153.severity = error
+
+# CA1416（平台兼容）：默认已是告警；这里只对可在 macOS 编译验证的 Core / 单测升到 error。
+# App 的 WinUI 工程在 macOS 上无法编译验证，不设未验证的门槛（与 lint-windows.sh check-app 同口径）。
+# CA2000（对象未释放）未加入：本 SDK 下实测对明显泄漏的 FileStream 也不报，没有变异验证的规则不入门禁。
+# 项目把 <Core> 换成自己的跨平台核心工程目录
+[{src/*.Core/**.cs,tests/**.cs}]
+dotnet_diagnostic.CA1416.severity = error
+
+# 生成代码（buf / protoc 等）：不参与分析器与警告即错误
+[**/Gen/**.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+
+# 测试工程的 CA1707（标识符含下划线）按规则取舍关闭：测试方法名 Method_Scenario[_Expected] 是 .NET 社区公认惯例
+# （dotnet/runtime 等主流仓库的测试工程同样关闭此规则）。这是作用域内的选项取舍，不是压制；
+# Core / App 源码的 CA1707 仍保持 AnalysisMode 默认严重度。
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
