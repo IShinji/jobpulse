@@ -1,9 +1,9 @@
 """同一个四步流程（collect -> summarise -> approve -> publish）的 LangGraph 版，SQLite checkpointer。"""
 
-import asyncio
 import os
 import sqlite3
 import sys
+import time
 from pathlib import Path
 from typing import TypedDict
 
@@ -26,9 +26,16 @@ def _append(log: Path, line: str) -> None:
         f.write(line + "\n")
 
 
-def build(root: Path, thread_id: str, *, idempotent: bool, hang_after_publish: bool):
+def build(root: Path, thread_id: str, *, idempotent: bool, hang: str = "", fail_collect: int = 0):
+    """hang：publish / collect 表示该节点副作用落盘后挂起（等被 kill）；fail_collect：collect 前 N 次抛错。"""
+
     def collect(_: State) -> State:
-        _append(root / "collect.log", QUESTION)
+        log = root / "collect.log"
+        _append(log, QUESTION)
+        if hang == "collect":
+            time.sleep(3600)
+        if len(log.read_text().splitlines()) <= fail_collect:
+            raise ConnectionError("工具暂时不可用")
         return {"jobs": [f"{QUESTION}-岗位A", f"{QUESTION}-岗位B"]}
 
     def summarise(state: State) -> State:
@@ -48,8 +55,8 @@ def build(root: Path, thread_id: str, *, idempotent: bool, hang_after_publish: b
         if key not in keys:
             _append(log, f"{key}\t{state['report']}")
             keys.append(key)
-        if hang_after_publish:
-            asyncio.run(asyncio.sleep(3600))
+        if hang == "publish":
+            time.sleep(3600)
         return {"published_id": f"pub-{keys.index(key) + 1}"}
 
     retry = RetryPolicy(max_attempts=5, initial_interval=0.1)
@@ -74,7 +81,8 @@ def run_phase(phase: str, root: str) -> None:
         Path(root),
         thread_id,
         idempotent=os.environ.get("CMP_IDEMPOTENT") == "1",
-        hang_after_publish=os.environ.get("CMP_HANG") == "1",
+        hang=os.environ.get("CMP_HANG", ""),
+        fail_collect=int(os.environ.get("CMP_FAIL_COLLECT", "0")),
     )
     cfg = {"configurable": {"thread_id": thread_id}}
     graph.invoke({} if phase == "start" else Command(resume=True), cfg)
