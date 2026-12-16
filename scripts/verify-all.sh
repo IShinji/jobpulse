@@ -25,7 +25,7 @@ bash scripts/baseline/suppression-guard.sh
 record "suppression-guard" $?
 
 # Python：目录 -> 是否有 pytest
-py_dirs=(services/agent-py services/batch-spark services/ml-py services/simcore-cpp eval/retrieval)
+py_dirs=(services/agent-py services/batch-spark services/ml-py services/simcore-cpp services/agent-temporal eval/retrieval)
 if have uv; then
   for d in "${py_dirs[@]}"; do
     step "python lint: $d"
@@ -41,7 +41,7 @@ if have uv; then
     uvx ruff@0.17.6 check --no-fix --config scripts/baseline/ruff.toml --statistics "$d" 2>&1 | grep -E "^Found|All checks" || true
   done
   if [ "$run_tests" = 1 ]; then
-    for d in services/agent-py services/batch-spark services/ml-py services/simcore-cpp; do
+    for d in services/agent-py services/batch-spark services/ml-py services/simcore-cpp services/agent-temporal; do
       step "pytest: $d"
       (cd "$d" && uv run pytest -q)
       record "pytest $d" $?
