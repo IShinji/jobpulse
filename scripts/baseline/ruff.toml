@@ -1,0 +1,40 @@
+# dev-baseline-managed: 本文件由 dev-baseline 同步，项目不得直接修改（sync.sh --check 会校验 sha256）。
+# 项目配置写在自己根目录的 ruff.toml，用 `extend = "<本文件路径>"` 继承；项目配置里不允许
+# ignore / extend-ignore / per-file-ignores / exclude（压制守卫会拦）。需要不同口径时先改 dev-baseline。
+#
+# 原则：select = ALL（默认规则不关），下面每条 ignore 都写理由。
+target-version = "py312" # 最低版本依据见 docs/min-os-versions.md「Python」；项目可在自己的 ruff.toml 里改
+line-length = 100
+
+[format]
+docstring-code-format = true
+
+[lint]
+select = ["ALL"]
+ignore = [
+  "D",       # pydocstyle：docstring 格式风格，项目用中文注释，不强制 docstring 形式（缺失 docstring 的约束由评审负责）
+  "ANN",     # 类型注解：基线暂未配类型检查器，只加注解没有校验价值；选定类型检查器后再启用（见 platforms/python/README.md）
+  "COM812",  # 与格式化器冲突（ruff 文档明确建议关闭）
+  "ISC001",  # 同上
+  "CPY",     # 版权头：内部项目不需要
+  "E501",    # 行宽由格式化器负责；长 URL / 字符串 / 中文注释不应让门禁失败
+  "T201",    # print：命令行工具以标准输出为界面
+  "PT",      # flake8-pytest-style：针对 pytest（如要求把 assertEqual 改成裸 assert）；基线的单测入口是 unittest，两者矛盾
+  "TD",      # TODO 格式：待办跟踪在 Issue 里，不在代码注释里
+  "FIX",     # 同上
+  "EM101",   # 异常消息先赋给变量：纯样板，不提高可读性
+  "EM102",   # 同上
+  "TRY003",  # 异常里写较长消息：同上
+  "RUF001",  # 全角标点（，。：（））在中文字符串里是正常内容，不是易混淆字符
+  "RUF002",  # 同上（docstring）
+  "RUF003",  # 同上（注释）
+]
+
+[lint.per-file-ignores]
+"**/tests/**" = [
+  "S101",    # 测试里用 assert 是常规
+  "PLR2004", # 测试里的魔法数字是期望值
+  "SLF001",  # 测试需要访问私有成员
+  "INP001",  # unittest discover 的 tests/ 不要求有 __init__.py
+]
+"**/test_*.py" = ["S101", "PLR2004", "SLF001", "INP001"]

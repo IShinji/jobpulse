@@ -1,0 +1,8 @@
+[toolchain]
+# 把 rustc / rustfmt / clippy 锁到与 Cargo.toml rust-version 同一个版本：不锁版本时，本地与 CI / Docker
+# 拉到的 stable 不同，cargo fmt --check 会给出不一致的 diff。
+# 升 Rust：同时改这里、Cargo.toml rust-version、Dockerfile 基础镜像；先在 dev-baseline 改，再同步到各项目。
+# 同步时 sync.sh 原样拷贝；项目若必须用别的版本，先改基线（见 README「改基线的流程」）。
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

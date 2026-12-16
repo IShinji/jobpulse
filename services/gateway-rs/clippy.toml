@@ -1,0 +1,12 @@
+# Rust clippy 基线配置；与 Cargo.toml 的 [lints.clippy]（见 platforms/rust/README.md）配套。
+# 测试代码允许 unwrap / expect，生产代码 unwrap 一律 deny。
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+# 禁止直接写 stdout / stderr 与残留调试宏。命令行工具的 bin crate 需要输出时，
+# 用基于 writeln! 的项目内宏（管道关闭不 panic），并在该 crate 自己的 clippy.toml 覆盖。
+disallowed-macros = [
+    { path = "std::dbg", reason = "调试宏禁止提交；需要日志请用 tracing / log" },
+    { path = "std::println", reason = "库与服务禁止直接写 stdout，请用 tracing / log" },
+    { path = "std::eprintln", reason = "库与服务禁止直接写 stderr，请用 tracing / log" },
+]
